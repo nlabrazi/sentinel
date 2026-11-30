@@ -1,4 +1,4 @@
-<a name="readme-top"></a>
+<a id="readme-top"></a>
 
 <!-- PROJECT SHIELDS -->
 [![Contributors][contributors-shield]][contributors-url]
@@ -13,49 +13,55 @@
   <summary>Table of Contents</summary>
   <ol>
     <li>
-      <a href="#-about-the-project">About The Project</a>
+      <a href="#about-the-project">About The Project</a>
       <ul>
-        <li><a href="#ℹ️-description">Description</a></li>
-        <li><a href="#-core-features">Core Features</a></li>
-        <li><a href="#🏗️-built-with">Built With</a></li>
+        <li><a href="#description">Description</a></li>
+        <li><a href="#core-features">Core Features</a></li>
+        <li><a href="#built-with">Built With</a></li>
       </ul>
     </li>
     <li>
-      <a href="#-getting-started">Getting Started</a>
+      <a href="#getting-started">Getting Started</a>
       <ul>
-        <li><a href="#-prerequisites">Prerequisites</a></li>
-        <li><a href="#-installation">Installation</a></li>
-        <li><a href="#-docker-compose">Docker Compose</a></li>
-        <li><a href="#-first-login--vps-discovery">First Login &amp; VPS Discovery</a></li>
-        <li><a href="#-environment-variables-reference">Environment Variables Reference</a></li>
+        <li><a href="#prerequisites">Prerequisites</a></li>
+        <li><a href="#installation">Installation</a></li>
+        <li><a href="#docker-compose">Docker Compose</a></li>
+        <li><a href="#first-login-vps-discovery">First Login &amp; VPS Discovery</a></li>
+        <li><a href="#environment-variables-reference">Environment Variables Reference</a></li>
       </ul>
     </li>
     <li>
-      <a href="#-operational-contracts--architecture">Operational Contracts &amp; Architecture</a>
+      <a href="#operational-contracts-architecture">Operational Contracts &amp; Architecture</a>
       <ul>
-        <li><a href="#-sentineljson-manifest">sentinel.json Manifest</a></li>
-        <li><a href="#-deploysh-contract">deploy.sh Contract</a></li>
-        <li><a href="#-statussh--cron-statusjson-contract">status.sh &amp; cron-status.json Contract</a></li>
-        <li><a href="#-prometheus-cron-metrics-metrics">Prometheus Cron Metrics (/metrics)</a></li>
-        <li><a href="#-quick-terminal-security-model">Quick Terminal Security Model</a></li>
-        <li><a href="#-zero-reload-maintenance-mode">Zero-Reload Maintenance Mode</a></li>
-        <li><a href="#-grafana-embed--direct-sso">Grafana Embed &amp; Direct SSO</a></li>
-        <li><a href="#-umami-analytics-v2-integration">Umami Analytics v2 Integration</a></li>
-        <li><a href="#-apiflash-project-screenshots">ApiFlash Project Screenshots</a></li>
-        <li><a href="#-authentik-oidc-single-sign-on">Authentik OIDC Single Sign-On</a></li>
-        <li><a href="#-background-scheduler-croner">Background Scheduler (croner)</a></li>
+        <li><a href="#sentinel-json-manifest">sentinel.json Manifest</a></li>
+        <li><a href="#deploy-sh-contract">deploy.sh Contract</a></li>
+        <li><a href="#status-sh-cron-status-json-contract">status.sh &amp; cron-status.json Contract</a></li>
+        <li><a href="#prometheus-cron-metrics">Prometheus Cron Metrics (/metrics)</a></li>
+        <li><a href="#health-analytics-layer">Health Endpoint &amp; Analytics Layer</a></li>
+        <li><a href="#quick-terminal-security-model">Quick Terminal Security Model</a></li>
+        <li><a href="#zero-reload-maintenance-mode">Zero-Reload Maintenance Mode</a></li>
+        <li><a href="#grafana-embed-direct-sso">Grafana Embed &amp; Direct SSO</a></li>
+        <li><a href="#umami-analytics-v2-integration">Umami Analytics v2 Integration</a></li>
+        <li><a href="#apiflash-project-screenshots">ApiFlash Project Screenshots</a></li>
+        <li><a href="#authentik-oidc-single-sign-on">Authentik OIDC Single Sign-On</a></li>
+        <li><a href="#background-scheduler-croner">Background Scheduler (croner)</a></li>
       </ul>
     </li>
-    <li><a href="#-cli--development-commands">CLI &amp; Development Commands</a></li>
-    <li><a href="#-testing--quality-assurance">Testing &amp; Quality Assurance</a></li>
-    <li><a href="#-contributing">Contributing</a></li>
-    <li><a href="#-license">License</a></li>
-    <li><a href="#-contact">Contact</a></li>
+    <li><a href="#cli-development-commands">CLI &amp; Development Commands</a></li>
+    <li><a href="#testing-quality-assurance">Testing &amp; Quality Assurance</a></li>
+    <li>
+      <a href="#contributing">Contributing</a>
+      <ul>
+        <li><a href="#license">License</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </li>
   </ol>
 </details>
 
 <!-- ABOUT THE PROJECT -->
-# 🧠 About The Project
+<a id="about-the-project"></a>
+# 🧠 About The Project — Sentinel
 
 <p align="center">
   <a href="https://github.com/nlabrazi/sentinel">
@@ -63,20 +69,22 @@
   </a>
 </p>
 
+<a id="description"></a>
 ### ℹ️ Description
 
-**Sentinel v2** is a self-hosted DevOps & VPS project operations control plane built with **Nuxt 4 (Nitro)**, **TypeScript**, **`@nuxt/ui` v4**, and **PostgreSQL 16 + Drizzle ORM**, designed to discover, operate, and deploy Docker-based projects running under `/srv/apps/*` on a VPS.
+**Sentinel v2** is a self-hosted DevOps & VPS project operations control plane built with **Nuxt 4 (Nitro)**, **TypeScript**, **`@nuxt/ui` v4**, **`@nlabrazi/nuxt-layer`**, and **PostgreSQL 16 + Drizzle ORM**, designed to discover, operate, and deploy Docker-based projects running under `/srv/apps/*` on a VPS.
 
-It is not built to duplicate Prometheus, Grafana, Loki, or raw SSH access. Rather, its mission is to centralize day-to-day VPS operations in a fast, type-safe interface:
+It is not built to duplicate Prometheus, Grafana, Loki, or raw SSH access. Rather, its mission is to centralize day-to-day VPS operations in a calm, priority-sorted, type-safe interface:
 
-- 🛰️ **Automatic VPS Discovery (`/srv/apps/*`)**: Scans your VPS over SSH (`ssh2`) to discover deployed directories, GitHub remotes, live `HEAD` commits, `deploy.sh` / `status.sh` contracts, `maintenance.on` flags, and optional `sentinel.json` manifests — zero manual seeding.
-- 🔁 **Standardized Deployment Pipeline**: One-click deployments via SSH executing `/srv/apps/<slug>/deploy.sh` with PostgreSQL transactional locks (`SELECT FOR UPDATE`) and real-time Server-Sent Events (SSE) log streaming.
+- 🛰️ **Automatic VPS & OCI Discovery (`/srv/apps/*`)**: Scans your VPS over SSH (`ssh2`) to discover deployed directories, GitHub remotes, live Git `HEAD` commits, GHCR OCI image revision/source labels (`org.opencontainers.image.*`), `deploy.sh` / `status.sh` contracts, `maintenance.on` flags, and optional `sentinel.json` manifests — zero manual seeding.
+- 🔁 **Standardized & Self-Deploying SSH Pipeline**: One-click deployments via SSH executing `/srv/apps/<slug>/deploy.sh` with PostgreSQL transactional locks (`SELECT FOR UPDATE`), real-time Server-Sent Events (SSE) log streaming, post-deploy VPS revision verification, and detached self-deployment with startup reconciliation and UI reconnection.
+- 🧭 **Calm Priority-Sorted Cockpit & Tabbed Project View**: Netlify-inspired operations layout with priority sorting (`app/utils/project-priority.ts`), live deploy slideover, tabbed project views, and production CI status surfaced directly from GitHub.
 - 🧾 **Centralized Deployments Hub (`/deploys`)**: Global view of all deployments across projects with live KPIs, success rate, average duration, status/project filters, search, and expandable log viewer.
-- 🔗 **GitHub Synchronization, Drift & Renovate Queue**: Tracks commits behind production, `staging` vs `production` drift with direct GitHub compare links, and aggregates all open **Renovate PRs** across your repositories.
+- 🔗 **GitHub Synchronization, Drift & Renovate Queue**: Tracks commits behind production, `staging` vs `production` drift with direct GitHub compare links, production CI workflow status, and aggregates all open **Renovate PRs** across your repositories.
 - ⏱️ **Cron Supervision & Prometheus Export (`/metrics`)**: Evaluates UTC cron schedules (`cron-parser`) with overdue grace periods and exposes `sentinel_cron_*` gauges in Prometheus 0.0.4 format protected by a Bearer token.
 - 💻 **Interactive Quick Terminal**: In-browser SSH diagnostic terminal with a strict server-side binary whitelist and secret-access guardrails.
 - 🖼️ **Automated Project Screenshots**: Captures 16:9 website previews via **ApiFlash** (post-deploy or on demand) and stores them directly in PostgreSQL (`project_screenshots`) without external blob storage.
-- 📈 **Umami Analytics v2**: 24-hour site traffic metrics (visitors, pageviews, visits, bounces) auto-matched by domain with background and on-demand sync.
+- 📈 **Umami Analytics v2 & Public Healthcheck**: 24-hour site traffic metrics auto-matched by domain for managed apps, plus built-in Umami tracking and unauthenticated `GET /api/health` provided by `@nlabrazi/nuxt-layer`.
 - 📊 **Grafana Embed & Direct SSO**: Project-scoped Grafana dashboard iframes synced to light/dark mode plus a direct `/login/generic_oauth` SSO entry link sharing your Authentik session.
 - 🛡️ **Zero-Reload Maintenance Mode**: Instant `maintenance.on` toggling on the VPS without reloading Nginx.
 - 🔐 **Stateless Authentik OIDC Admin SSO**: PKCE S256 OpenID Connect login with AES-256-GCM encrypted `httpOnly` session cookies and admin group/email enforcement — no local passwords or user database.
@@ -84,30 +92,35 @@ It is not built to duplicate Prometheus, Grafana, Loki, or raw SSH access. Rathe
 
 ---
 
+<a id="core-features"></a>
 ## ⚡ Core Features
 
-### 📦 1. Automatic VPS Discovery & Project Typology
+### 📦 1. Automatic VPS Discovery, OCI Labels & Project Typology
 - Automatically scans `/srv/apps/*` via SSH (`server/services/vps-discovery.ts`) to register and refresh projects without manual seeding.
 - Supports Git repositories located at `/srv/apps/<slug>/.git` or `/srv/apps/<slug>/repo/.git` (including SSH deploy-key host aliases such as `git@github-<alias>:owner/repo.git`).
+- Inspects running Docker Compose containers pulled from `ghcr.io/*` to read OCI labels (`org.opencontainers.image.revision` and `org.opencontainers.image.source`), accurately resolving the live deployed commit SHA even for image-only deployments while ignoring third-party base-image labels.
+- Automatically resolves `cronMonitoringEnabled` from `sentinel.json` (`cron_monitoring`) and auto-enables monitoring when a `status.sh` contract is newly discovered on the VPS.
 - Classifies workloads by kind:
   - `app`: Standard web applications with a public production URL, screenshots, Umami analytics, and GitHub tracking.
   - `service`: Background daemons, bots, or internal infrastructure stacks.
   - `cron`: Projects dedicated to scheduled batch jobs and probes.
-- Optional `/srv/apps/<slug>/sentinel.json` manifest lets each project declare metadata (`name`, `kind`, `production_url`, `production_branch`, `staging_branch`, `grafana_app_value`, `cron_monitoring`).
+- Optional `/srv/apps/<slug>/sentinel.json` manifest lets each project declare metadata (`name`, `kind`, `production_url`, `production_branch`, `staging_branch`, `grafana_app_value`, `umami_website_id`, `cron_monitoring`).
 
-### 🔁 2. Safe SSH Deployment Pipeline with Live SSE Logs
-- Executes `/srv/apps/<slug>/deploy.sh` on the VPS over SSH (`ssh2`) with strict host-key verification.
+### 🔁 2. Safe SSH Deployment Pipeline, Self-Deploy & Post-Deploy Verification
+- Executes `/srv/apps/<slug>/deploy.sh` on the VPS over SSH (`ssh2`) with strict host-key verification and optional least-privilege `sudo -n -H -u <user>` delegation (`SSH_DEPLOY_AS_USER`).
 - **PostgreSQL Transactional Locking**: Uses `SELECT ... FOR UPDATE` to guarantee at most one active deployment per project at any time.
-- **Real-Time Log Streaming**: Streams live `stdout`/`stderr` chunks to the browser over SSE (`/api/deploys/:id/stream`) and persists logs safely truncated at 64 KB.
-- Automatically refreshes the project's ApiFlash screenshot in the background after a successful deployment.
+- **Real-Time Log Streaming**: Streams live `stdout`/`stderr` chunks to the browser over SSE (`/api/deploys/:id/stream`) via the cockpit slideover or project deploy panel, persisting logs safely truncated at 64 KB.
+- **Detached Self-Deployment**: Supports deploying Sentinel itself without terminating mid-stream, reconciling deployment status on Nitro startup (`server/plugins/db.ts`) and automatically reconnecting the UI.
+- **Post-Deploy Revision Verification**: Probes the VPS live revision (Git `HEAD` or GHCR OCI label) after deployment completes and refreshes the project's ApiFlash screenshot in the background.
 
 ### 🧾 3. Centralized Deployments Hub (`/deploys`)
 - Operational KPIs across the whole VPS: total deployments, success rate percentage, failed count, and average duration.
 - Filter by project, status (`running`, `success`, `failed`), or full-text search on commit SHA and slug.
 - Active live banner whenever a deployment is running, with expandable log drawer and 1-click clipboard copy.
 
-### 🔗 4. GitHub Sync, Branch Drift & Renovate PR Queue
-- Compares the live VPS `HEAD` commit SHA against `production_branch` and tracks `staging_branch` vs `production_branch` drift (`synced`, `ahead`, `behind`, `diverged`).
+### 🔗 4. GitHub Sync, Production CI Status, Branch Drift & Renovate PR Queue
+- Compares the live VPS deployed commit SHA against `production_branch` and tracks `staging_branch` vs `production_branch` drift (`synced`, `ahead`, `behind`, `diverged`).
+- Surfaces **production CI status** on cockpit cards, rows, and project views so broken builds stand out immediately.
 - Auto-enriches missing `production_url` and `grafana_app_value` from the GitHub repository's `homepage` field.
 - Aggregates open Pull Requests across all projects with a dedicated **Renovate PR Queue** right on the cockpit dashboard.
 
@@ -123,7 +136,7 @@ It is not built to duplicate Prometheus, Grafana, Loki, or raw SSH access. Rathe
 
 ### 🖼️ 7. Project Screenshots (ApiFlash + PostgreSQL)
 - Captures 1280×720 JPEG previews via ApiFlash and stores them directly in PostgreSQL (`project_screenshots` table) — no Cloudinary or S3 dependency required.
-- Displayed on cockpit project cards and in the project overview header with a **« Rafraîchir l'aperçu »** button and global capture triggers in `/settings`.
+- Displayed on cockpit project cards and in the project overview header with on-demand refresh and global capture triggers in `/settings`.
 
 ### 📈 8. Umami Analytics v2 Integration
 - Supports Bearer JWT (`UMAMI_AUTH_TOKEN`), API Key (`UMAMI_API_KEY`), or service-account login (`UMAMI_USERNAME` / `UMAMI_PASSWORD`).
@@ -138,7 +151,7 @@ It is not built to duplicate Prometheus, Grafana, Loki, or raw SSH access. Rathe
 - Zero local password table: authenticates strictly via **Authentik OpenID Connect (PKCE S256)**.
 - Enforces authorization against `AUTHENTIK_ALLOWED_GROUPS` (default: `authentik Admins`) and/or `AUTHENTIK_ALLOWED_EMAILS`.
 - Stores sessions in AES-256-GCM encrypted `httpOnly` / `SameSite=Lax` cookies.
-- Supports both `/auth/callback` and legacy `/users/auth/openid_connect/callback` redirect URIs.
+- Supports `/auth/callback`, legacy `/users/auth/openid_connect/callback`, and legacy `/users/sign_in` redirect handling.
 
 ### ⚙️ 11. Ops Control Center (`/settings`)
 - Global triggers: Scan VPS, Sync GitHub, Sync Crons, Sync Umami, Capture Missing Screenshots, and Force Refresh All Screenshots.
@@ -146,6 +159,7 @@ It is not built to duplicate Prometheus, Grafana, Loki, or raw SSH access. Rathe
 
 ---
 
+<a id="built-with"></a>
 ### 🏗️ Built With
 
 * [![Nuxt 4][Nuxt.js]][Nuxt-url]
@@ -164,16 +178,19 @@ It is not built to duplicate Prometheus, Grafana, Loki, or raw SSH access. Rathe
 ---
 
 <!-- GETTING STARTED -->
+<a id="getting-started"></a>
 # ✅ Getting Started
 
-Sentinel v2 runs on **Node.js 26** with **PostgreSQL 16** and ships with a ready-to-use development Docker Compose stack.
+Sentinel v2 runs on **Node.js 26** (engine minimum `>=24.0.0`, `.nvmrc` pins `26`) with **PostgreSQL 16** and ships with a ready-to-use development Docker Compose stack.
 
+<a id="prerequisites"></a>
 ### 📋 Prerequisites
 
-- **Node.js 26** (see `.nvmrc`)
+- **Node.js 26** (see [`.nvmrc`](.nvmrc))
 - **Docker** & **Docker Compose**
 - GitHub Packages authentication in `~/.npmrc` for `@nlabrazi/*` shared dev-platform packages (`@nlabrazi:registry=https://npm.pkg.github.com/`)
 
+<a id="installation"></a>
 ### 💻 Installation
 
 ```bash
@@ -188,8 +205,9 @@ cp .env.example .env
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-Review `.env` and fill in your `SESSION_SECRET`, `AUTHENTIK_*`, `VPS_HOST`, `GITHUB_TOKEN`, `APIFLASH_ACCESS_KEY`, `PROMETHEUS_METRICS_TOKEN`, `UMAMI_*`, and `GRAFANA_*` values, and place your VPS SSH key & `known_hosts` under `config/ssh_key/` (gitignored).
+Review `.env` (from [`.env.example`](.env.example)) and fill in your `SESSION_SECRET`, `AUTHENTIK_*`, `VPS_HOST`, `GITHUB_TOKEN`, `APIFLASH_ACCESS_KEY`, `PROMETHEUS_METRICS_TOKEN`, `UMAMI_*`, and `GRAFANA_*` values, and place your VPS SSH key & `known_hosts` under `config/ssh_key/` (gitignored).
 
+<a id="docker-compose"></a>
 ### 🐳 Docker Compose
 
 ```bash
@@ -205,6 +223,7 @@ npm run dev
 
 Drizzle migrations under `server/db/migrations/` are automatically applied on Nitro startup outside `NODE_ENV=test`.
 
+<a id="first-login-vps-discovery"></a>
 ### 🔑 First Login & VPS Discovery
 
 1. Navigate to `http://localhost:3000` — unauthenticated requests redirect to `/login`.
@@ -213,6 +232,7 @@ Drizzle migrations under `server/db/migrations/` are automatically applied on Ni
 
 ---
 
+<a id="environment-variables-reference"></a>
 ### 🔧 Environment Variables Reference
 
 | Category | Variable | Description |
@@ -242,7 +262,7 @@ Drizzle migrations under `server/db/migrations/` are automatically applied on Ni
 | | `SSH_VERIFY_HOST_KEY` | Host key verification mode (`always`, `accept_new`, `never`). Default: `always`. |
 | | `SSH_CONNECT_TIMEOUT_SECONDS` | SSH connection timeout in seconds. Default: `10`. |
 | | `SSH_COMMAND_TIMEOUT_SECONDS` | Maximum execution timeout for `deploy.sh` in seconds. Default: `600`. |
-| **GitHub** | `GITHUB_TOKEN` | GitHub Personal Access Token for commit drift, branch compare, and PR/Renovate sync. |
+| **GitHub** | `GITHUB_TOKEN` | GitHub Personal Access Token for commit drift, branch compare, production CI status, and PR/Renovate sync. |
 | **Screenshots** | `APIFLASH_ACCESS_KEY` | Optional ApiFlash API key for automated 16:9 project previews stored in PostgreSQL. |
 | **Cron & Metrics** | `CRON_OVERDUE_GRACE_MINUTES` | Grace period in minutes before a missed UTC cron occurrence becomes `overdue`. Default: `15`. |
 | | `CRON_SYNC_STALE_AFTER_MINUTES` | Threshold in minutes before cron sync is flagged stale. Default: `15`. |
@@ -270,13 +290,15 @@ Drizzle migrations under `server/db/migrations/` are automatically applied on Ni
 ---
 
 <!-- OPERATIONAL CONTRACTS -->
+<a id="operational-contracts-architecture"></a>
 # 📜 Operational Contracts & Architecture
 
 Sentinel standardizes how projects interact with your VPS through lightweight, stack-agnostic contracts.
 
+<a id="sentinel-json-manifest"></a>
 ### 🧩 sentinel.json Manifest
 
-Projects under `/srv/apps/<slug>` are discovered automatically without any config file. Adding `/srv/apps/<slug>/sentinel.json` (or inside `/srv/apps/<slug>/repo/sentinel.json`) lets a project declare explicit metadata:
+Projects under `/srv/apps/<slug>` are discovered automatically without any config file. Adding `/srv/apps/<slug>/sentinel.json` (or inside `/srv/apps/<slug>/repo/sentinel.json` — see [`sentinel.json`](sentinel.json) for Sentinel's own manifest) lets a project declare explicit metadata:
 
 ```json
 {
@@ -290,6 +312,7 @@ Projects under `/srv/apps/<slug>` are discovered automatically without any confi
 }
 ```
 
+<a id="deploy-sh-contract"></a>
 ### 📜 deploy.sh Contract
 
 Each deployable project exposes an executable deployment script at:
@@ -338,6 +361,7 @@ docker image prune -f
 echo "==> [$(date -u +%T)] Deployment finished successfully."
 ```
 
+<a id="status-sh-cron-status-json-contract"></a>
 ### 📡 status.sh & cron-status.json Contract
 
 For projects running scheduled batch jobs, Sentinel inspects status published at `/srv/apps/<project>/sentinel/cron-status.json` or printed to `stdout` by `/srv/apps/<project>/status.sh`:
@@ -361,6 +385,7 @@ For projects running scheduled batch jobs, Sentinel inspects status published at
 
 *(Legacy `cron_jobs` arrays, object maps, and `schedule: "manual"` probe entries are also supported; `ok`/`error` statuses normalize to `success`/`failed`.)*
 
+<a id="prometheus-cron-metrics"></a>
 ### 📈 Prometheus Cron Metrics (`/metrics`)
 
 Sentinel evaluates VPS cron schedules in UTC using `cron-parser`. `CRON_OVERDUE_GRACE_MINUTES` and `CRON_SYNC_STALE_AFTER_MINUTES` default to `15`. Set `PROMETHEUS_METRICS_TOKEN`, then scrape:
@@ -385,6 +410,15 @@ The endpoint returns Prometheus text format `0.0.4` without an Authentik cookie.
 
 Labels are strictly limited to `project` (slug) and, for job metrics, `job` (name).
 
+<a id="health-analytics-layer"></a>
+### 🩺 Health Endpoint & Analytics Layer (`@nlabrazi/nuxt-layer`)
+
+Sentinel extends `@nlabrazi/nuxt-layer` in [`nuxt.config.ts`](nuxt.config.ts):
+
+- **Public Health Probe (`GET /api/health`)**: Whitelisted in `server/services/auth.ts` so reverse proxies, Docker healthchecks, and uptime probes can verify liveness (`service: 'sentinel'`) without an Authentik session.
+- **Umami Frontend Analytics**: Configured via `runtimeConfig.public.umami` (`domains: 'sentinel.nabster.dev'`).
+
+<a id="quick-terminal-security-model"></a>
 ### 💻 Quick Terminal Security Model
 
 The interactive Quick Terminal connects to `/srv/apps/<slug>` over SSH and is constrained server-side by `server/services/quick-command.ts`:
@@ -399,6 +433,7 @@ The interactive Quick Terminal connects to `/srv/apps/<slug>` over SSH and is co
   - Secret files or directory traversal (`.env`, `*.key`, `*.pem`, `id_rsa`, `sentinel_control_panel`, `credentials*.enc`, `..`).
 - Hard-limited to a **10-second timeout** and **64 KB** output size.
 
+<a id="zero-reload-maintenance-mode"></a>
 ### 🛡️ Zero-Reload Maintenance Mode
 
 Sentinel creates or removes `/srv/apps/<project>/maintenance.on` over SSH so Nginx can immediately serve a `503` maintenance page without reloading:
@@ -426,6 +461,7 @@ server {
 }
 ```
 
+<a id="grafana-embed-direct-sso"></a>
 ### 📊 Grafana Embed & Direct SSO
 
 Sentinel embeds private Grafana dashboards inside an iframe without putting tokens in URLs, and provides a **Grafana SSO** entry button pointing to `<GRAFANA_BASE_URL>/login/generic_oauth` so your Authentik browser session immediately signs you into Grafana as Admin.
@@ -442,18 +478,21 @@ cookie_samesite = none
 cookie_secure = true
 ```
 
+<a id="umami-analytics-v2-integration"></a>
 ### 📈 Umami Analytics v2 Integration
 
 - Configure `UMAMI_BASE_URL` along with `UMAMI_AUTH_TOKEN`, `UMAMI_API_KEY`, or `UMAMI_USERNAME` / `UMAMI_PASSWORD`.
 - Automatically resolves websites by comparing `production_url` hostnames (stripping `www.`) or via manual `umami_website_id`.
 - Synchronizes 24-hour visitors, pageviews, visits, and bounce counts via `server/services/umami.ts`.
 
+<a id="apiflash-project-screenshots"></a>
 ### 🖼️ ApiFlash Project Screenshots
 
 - Set `APIFLASH_ACCESS_KEY` in `.env` to enable 1280×720 JPEG captures.
 - Captured images are stored directly in PostgreSQL (`project_screenshots`) and served behind authentication at `GET /api/projects/:slug/screenshot?v=<epoch>`.
 - Triggered automatically after successful deployments, per project from `/projects/:slug`, or globally via `/settings`.
 
+<a id="authentik-oidc-single-sign-on"></a>
 ### 🔐 Authentik OIDC Single Sign-On
 
 - Stateless PKCE S256 OIDC implementation (`server/services/auth.ts`) — no local user passwords.
@@ -461,13 +500,15 @@ cookie_secure = true
 - Supported Redirect URIs:
   - `https://sentinel.nabster.dev/auth/callback`
   - `https://sentinel.nabster.dev/users/auth/openid_connect/callback` (legacy compatibility)
+- Legacy `/users/sign_in` redirects cleanly to `/login` and is excluded from `returnTo`.
 - Restrict admin access via `AUTHENTIK_ALLOWED_GROUPS` and/or `AUTHENTIK_ALLOWED_EMAILS`.
 
+<a id="background-scheduler-croner"></a>
 ### 🔄 Background Scheduler (`croner`)
 
 Registered automatically via `server/plugins/scheduler.ts` (disabled in `NODE_ENV=test`) with live heartbeat tracking visible in `/settings`:
 
-- `sync-github` (`*/5 * * * *`): Synchronizes commits, branch drift, and open/Renovate PRs.
+- `sync-github` (`*/5 * * * *`): Synchronizes commits, branch drift, production CI status, and open/Renovate PRs.
 - `sync-cron` (`*/5 * * * *`): Fetches VPS cron job statuses via `status.sh` / `cron-status.json`.
 - `sync-umami` (`*/15 * * * *`): Refreshes 24-hour Umami analytics metrics.
 - `scan-vps` (`*/30 * * * *`): Discovers new or updated projects under `/srv/apps/*`.
@@ -477,6 +518,7 @@ Registered automatically via `server/plugins/scheduler.ts` (disabled in `NODE_EN
 ---
 
 <!-- CLI & SCRIPTS -->
+<a id="cli-development-commands"></a>
 # 🧪 CLI & Development Commands
 
 ```bash
@@ -515,16 +557,17 @@ npm run test:e2e:report
 ---
 
 <!-- TESTING & QUALITY ASSURANCE -->
+<a id="testing-quality-assurance"></a>
 # 🛡️ Testing & Quality Assurance
 
 Sentinel v2 enforces strict static checks, unit tests, and end-to-end browser verification using shared `@nlabrazi/dev-platform` configurations.
 
 ### 🔬 1. Unit Testing (Vitest)
-Unit tests live under `tests/unit/` and cover every server domain service without network dependencies:
-- **Authentication & Env (`auth.test.ts`)**: AES-256-GCM session crypto, PKCE S256 OIDC flow, admin group/email guard, public path allowlist, and production bypass lockdown.
-- **VPS Discovery & SSH (`ssh-discovery.test.ts`)**: `/srv/apps/*` scan output parsing, deploy-key aliases, `sentinel.json` manifest parsing, and `known_hosts` verification.
-- **Deployments & Security (`deploy.test.ts`, `quick-command.test.ts`, `maintenance.test.ts`)**: PostgreSQL concurrency locking, log truncation, Quick Terminal whitelist enforcement, and `maintenance.on` toggles.
-- **Integrations & Metrics (`github.test.ts`, `cron-metrics.test.ts`, `umami.test.ts`, `grafana.test.ts`, `screenshot.test.ts`, `scheduler.test.ts`)**: Branch drift, Renovate PR detection, UTC Prometheus gauges, ApiFlash capture, and `croner` heartbeats.
+Unit tests live under `tests/unit/` and cover every server domain service and UI helper without network dependencies:
+- **Authentication & Env (`auth.test.ts`)**: AES-256-GCM session crypto, PKCE S256 OIDC flow, admin group/email guard, public path allowlist (including `/api/health` and legacy `/users/sign_in`), and production bypass lockdown.
+- **VPS Discovery & SSH (`ssh-discovery.test.ts`)**: `/srv/apps/*` scan output parsing, deploy-key aliases, GHCR OCI label extraction, `sentinel.json` manifest parsing, cron monitoring resolution, and `known_hosts` verification.
+- **Deployments & Security (`deploy.test.ts`, `quick-command.test.ts`, `maintenance.test.ts`)**: PostgreSQL concurrency locking, detached self-deployment reconciliation, post-deploy revision checks, log truncation, Quick Terminal whitelist enforcement, and `maintenance.on` toggles.
+- **Integrations, Serialization & UI (`github.test.ts`, `cron-metrics.test.ts`, `umami.test.ts`, `grafana.test.ts`, `screenshot.test.ts`, `scheduler.test.ts`, `project-priority.test.ts`, `project-serializer.test.ts`, `schemas.test.ts`, `formatters.test.ts`, `smoke.test.ts`)**: Branch drift, production CI status, Renovate PR detection, UTC Prometheus gauges, ApiFlash capture, priority sorting, and `croner` heartbeats.
 
 ```bash
 npm test
@@ -534,7 +577,7 @@ npm run test:coverage
 ### 🎭 2. End-to-End Testing (Playwright)
 Browser journeys under `tests/e2e/sentinel.spec.ts` run headless against the built Nitro server and PostgreSQL 16:
 - Dedicated `/login` Authentik SSO entry screen and button href validation.
-- Cockpit VPS dashboard KPIs, search, kind filters, and VPS scan trigger.
+- Cockpit VPS dashboard KPIs, priority sorting, search, kind filters, and VPS scan trigger.
 - Full navigation flow across Cockpit, Deployments Hub (`/deploys`), and Ops Control Center (`/settings`) asserting zero runtime `pageerror`s.
 - Prometheus `GET /metrics` Bearer authentication (`401` vs `200` in `0.0.4` format) and typed API responses.
 
@@ -544,28 +587,29 @@ npm run db:migrate
 CI=true npm run test:e2e
 ```
 
-### 🚀 3. Continuous Integration Pipeline (Jenkins + Renovate)
-The pipeline in `Jenkinsfile` uses the `nabster-ci` shared library on an isolated `sentinel-ci` Docker network:
-1. **Test DB**: Boots an ephemeral `postgres:16-alpine` container (`pg_isready -h 127.0.0.1`).
+### 🚀 3. Continuous Integration Pipeline (Jenkins + GHCR + Renovate)
+The pipeline in [`Jenkinsfile`](Jenkinsfile) uses the `nabster-ci` shared library on an isolated `sentinel-ci` Docker network:
+1. **Workspace Prep & Test DB**: Cleans stale workspace files (`git clean -ffdx`) and boots an ephemeral `postgres:16-alpine` container (`pg_isready -h 127.0.0.1`).
 2. **CI, Unit Tests & Build (`node:26-bookworm-slim`)**: `npmCi()`, Biome `check`, `typecheck`, Vitest `test`, and Nuxt `build`.
-3. **End-to-End Tests (`mcr.microsoft.com/playwright:v1.63.0-noble`)**: Runs Drizzle migrations and Playwright E2E against the built server.
-4. **Docker Production Build**: Verifies the multi-stage production image via `dockerBuildWithPackages(target: 'prod')`.
+3. **End-to-End Tests (`mcr.microsoft.com/playwright:v1.65.1-noble`)**: Runs Drizzle migrations and Playwright E2E against the built server.
+4. **Docker Build & Push**: Builds and publishes the multi-stage production image to GHCR via `dockerBuildAndPush(imageName: 'sentinel', target: 'prod')`.
 5. **Cleanup & Notifications**: Tears down ephemeral containers and notifies via `notifyTelegram`.
 
-Dependency updates are automated via **Renovate** (`renovate.json`) targeting `staging`.
+Dependency updates are automated via **Renovate** ([`renovate.json`](renovate.json)) extending `github>nlabrazi/dev-platform//configs/renovate/base` and targeting `staging`.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
 ---
 
 <!-- CONTRIBUTING -->
+<a id="contributing"></a>
 # 🙌 Contributing
 
-Contributions are welcome! Please follow these steps:
+Contributions are welcome. Keep changes focused, documented, and backed by tests when applicable.
 
 1. 🍴 Fork the repository
 2. 🔧 Create a feature branch from `staging` (`git checkout -b feat/my-feature`)
-3. 💬 Commit your changes using Conventional Commits (`git commit -m "feat: add my feature"`)
+3. 💬 Commit your changes using [Conventional Commits](https://www.conventionalcommits.org/) (`git commit -m "feat: add my feature"`)
 4. 🚀 Push to your fork (`git push origin feat/my-feature`)
 5. 📬 Open a Pull Request targeting `staging`
 
@@ -573,25 +617,20 @@ Please ensure that `npm run check`, `npm run typecheck`, `npm test`, and `npm ru
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
----
-
 <!-- LICENSE -->
+<a id="license"></a>
 ### 📄 License
 
-Distributed under the MIT License. See [LICENSE](./LICENSE) for more information.
+Distributed under the **MIT License**. See [`LICENSE`](LICENSE) for full terms.
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
----
-
 <!-- CONTACT -->
+<a id="contact"></a>
 ### 📬 Contact
 
-- 👤 [LinkedIn][linkedin-url]
-- 🐦 [@Nabil](https://twitter.com/Nabil71405502)
-- 📧 na.labrazi@gmail.com
-- 🔗 [Portfolio](https://www.nabster.dev)
-- 📁 [Project Repository](https://github.com/nlabrazi/sentinel)
+- 💼 [LinkedIn][linkedin-url]
+- 🌐 [Portfolio](https://www.nabster.dev/)
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -604,10 +643,10 @@ Distributed under the MIT License. See [LICENSE](./LICENSE) for more information
 [stars-url]: https://github.com/nlabrazi/sentinel/stargazers
 [issues-shield]: https://img.shields.io/github/issues/nlabrazi/sentinel.svg?style=for-the-badge
 [issues-url]: https://github.com/nlabrazi/sentinel/issues
-[license-shield]: https://img.shields.io/github/license/nlabrazi/sentinel.svg?style=for-the-badge
-[license-url]: https://github.com/nlabrazi/sentinel/blob/master/LICENSE
+[license-shield]: https://img.shields.io/badge/license-MIT-green?style=for-the-badge
+[license-url]: LICENSE
 [linkedin-shield]: https://img.shields.io/badge/-LinkedIn-black.svg?style=for-the-badge&logo=linkedin&colorB=555
-[linkedin-url]: https://linkedin.com/in/nabil-labrazi
+[linkedin-url]: https://www.linkedin.com/in/nabil-labrazi/
 [Nuxt.js]: https://img.shields.io/badge/Nuxt%204-00DC82?style=for-the-badge&logo=nuxtdotjs&logoColor=white
 [Nuxt-url]: https://nuxt.com/
 [TypeScript.js]: https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white
