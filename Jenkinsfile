@@ -1,5 +1,7 @@
 @Library('nabster-ci') _
 
+def builtDockerShaTag = ''
+
 pipeline {
     agent any
 
@@ -122,10 +124,28 @@ pipeline {
 
         stage('Docker build & push') {
             steps {
-                dockerBuildAndPush(
-                    imageName: 'sentinel',
-                    target: 'prod'
-                )
+                script {
+                    def dockerResult = dockerBuildAndPush(
+                        imageName: 'sentinel',
+                        target: 'prod',
+                        cleanupLocalShaTag: false
+                    )
+                    if (dockerResult?.shaTag) {
+                        builtDockerShaTag = dockerResult.shaTag.toString().trim()
+                    }
+                }
+            }
+        }
+
+        stage('Security scan') {
+            steps {
+                script {
+                    def scanOpts = [:]
+                    if (builtDockerShaTag) {
+                        scanOpts.trivyImage = builtDockerShaTag
+                    }
+                    securityScan(scanOpts)
+                }
             }
         }
     }
@@ -133,6 +153,13 @@ pipeline {
     post {
         always {
             sh 'docker rm -f sentinel-ci-db >/dev/null 2>&1 || true'
+            script {
+                if (builtDockerShaTag) {
+                    withEnv(["NABSTER_DOCKER_CLEANUP_TAG=${builtDockerShaTag}"]) {
+                        sh 'docker rmi "${NABSTER_DOCKER_CLEANUP_TAG}" >/dev/null 2>&1 || true'
+                    }
+                }
+            }
         }
 
         success {
