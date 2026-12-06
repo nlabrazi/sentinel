@@ -119,10 +119,15 @@ function deriveEncryptionKey(secret: string): Buffer {
   return createHash('sha256').update(secret).digest()
 }
 
+const GCM_IV_LENGTH = 12
+const GCM_AUTH_TAG_LENGTH = 16
+
 export function encryptPayload<T extends object>(payload: T, secret: string): string {
   const key = deriveEncryptionKey(secret)
-  const iv = randomBytes(12)
-  const cipher = createCipheriv('aes-256-gcm', key, iv)
+  const iv = randomBytes(GCM_IV_LENGTH)
+  const cipher = createCipheriv('aes-256-gcm', key, iv, {
+    authTagLength: GCM_AUTH_TAG_LENGTH,
+  })
   const plaintext = Buffer.from(JSON.stringify(payload), 'utf8')
   const encrypted = Buffer.concat([cipher.update(plaintext), cipher.final()])
   const authTag = cipher.getAuthTag()
@@ -143,10 +148,12 @@ export function decryptPayload<T extends { exp?: number }>(
     if (raw.length < 29 || raw.toString('base64url') !== token) {
       return null
     }
-    const iv = raw.subarray(0, 12)
-    const authTag = raw.subarray(12, 28)
-    const ciphertext = raw.subarray(28)
-    const decipher = createDecipheriv('aes-256-gcm', key, iv)
+    const iv = raw.subarray(0, GCM_IV_LENGTH)
+    const authTag = raw.subarray(GCM_IV_LENGTH, GCM_IV_LENGTH + GCM_AUTH_TAG_LENGTH)
+    const ciphertext = raw.subarray(GCM_IV_LENGTH + GCM_AUTH_TAG_LENGTH)
+    const decipher = createDecipheriv('aes-256-gcm', key, iv, {
+      authTagLength: GCM_AUTH_TAG_LENGTH,
+    })
     decipher.setAuthTag(authTag)
     const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString(
       'utf8',
