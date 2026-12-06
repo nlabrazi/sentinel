@@ -1,4 +1,4 @@
-@Library('nabster-ci') _
+@Library('nabster-ci@staging') _
 
 def builtDockerShaTag = ''
 
@@ -97,28 +97,21 @@ pipeline {
         }
 
         stage('End-to-end tests') {
-            agent {
-                docker {
-                    image 'mcr.microsoft.com/playwright:v1.65.2-noble'
-                    args '--network sentinel-ci --ipc=host'
-                    reuseNode true
-                }
-            }
-
-            environment {
-                CI = 'true'
-                NODE_ENV = 'test'
-                DATABASE_URL = 'postgresql://sentinel_ci:sentinel_ci@sentinel-ci-db:5432/sentinel_test'
-                SESSION_SECRET = 'ci-session-secret-0123456789abcdef0123456789abcdef'
-                PROMETHEUS_METRICS_TOKEN = 'ci-metrics-token'
-                AUTH_DEV_BYPASS = 'true'
-            }
-
             steps {
-                sh '''
-                    npm run db:migrate
-                    npm run test:e2e
-                '''
+                runPlaywrightE2e(
+                    dockerArgs: '--network sentinel-ci',
+                    env: [
+                        NODE_ENV: 'test',
+                        DATABASE_URL: 'postgresql://sentinel_ci:sentinel_ci@sentinel-ci-db:5432/sentinel_test',
+                        SESSION_SECRET: 'ci-session-secret-0123456789abcdef0123456789abcdef',
+                        PROMETHEUS_METRICS_TOKEN: 'ci-metrics-token',
+                        AUTH_DEV_BYPASS: 'true',
+                    ],
+                    command: '''
+                        npm run db:migrate
+                        npm run test:e2e
+                    '''
+                )
             }
         }
 
