@@ -1,5 +1,7 @@
 @Library('nabster-ci') _
 
+def builtDockerShaTag = ''
+
 pipeline {
     agent any
 
@@ -95,37 +97,48 @@ pipeline {
         }
 
         stage('End-to-end tests') {
-            agent {
-                docker {
-                    image 'mcr.microsoft.com/playwright:v1.65.1-noble'
-                    args '--network sentinel-ci --ipc=host'
-                    reuseNode true
-                }
-            }
-
-            environment {
-                CI = 'true'
-                NODE_ENV = 'test'
-                DATABASE_URL = 'postgresql://sentinel_ci:sentinel_ci@sentinel-ci-db:5432/sentinel_test'
-                SESSION_SECRET = 'ci-session-secret-0123456789abcdef0123456789abcdef'
-                PROMETHEUS_METRICS_TOKEN = 'ci-metrics-token'
-                AUTH_DEV_BYPASS = 'true'
-            }
-
             steps {
-                sh '''
-                    npm run db:migrate
-                    npm run test:e2e
-                '''
+                runPlaywrightE2e(
+                    dockerArgs: '--network sentinel-ci',
+                    env: [
+                        NODE_ENV: 'test',
+                        DATABASE_URL: 'postgresql://sentinel_ci:sentinel_ci@sentinel-ci-db:5432/sentinel_test',
+                        SESSION_SECRET: 'ci-session-secret-0123456789abcdef0123456789abcdef',
+                        PROMETHEUS_METRICS_TOKEN: 'ci-metrics-token',
+                        AUTH_DEV_BYPASS: 'true',
+                    ],
+                    command: '''
+                        npm run db:migrate
+                        npm run test:e2e
+                    '''
+                )
             }
         }
 
         stage('Docker build & push') {
             steps {
-                dockerBuildAndPush(
-                    imageName: 'sentinel',
-                    target: 'prod'
-                )
+                script {
+                    def dockerResult = dockerBuildAndPush(
+                        imageName: 'sentinel',
+                        target: 'prod',
+                        cleanupLocalShaTag: false
+                    )
+                    if (dockerResult?.shaTag) {
+                        builtDockerShaTag = dockerResult.shaTag.toString().trim()
+                    }
+                }
+            }
+        }
+
+        stage('Security scan') {
+            steps {
+                script {
+                    def scanOpts = [:]
+                    if (builtDockerShaTag) {
+                        scanOpts.trivyImage = builtDockerShaTag
+                    }
+                    securityScan(scanOpts)
+                }
             }
         }
     }
@@ -133,6 +146,13 @@ pipeline {
     post {
         always {
             sh 'docker rm -f sentinel-ci-db >/dev/null 2>&1 || true'
+            script {
+                if (builtDockerShaTag) {
+                    withEnv(["NABSTER_DOCKER_CLEANUP_TAG=${builtDockerShaTag}"]) {
+                        sh 'docker rmi "${NABSTER_DOCKER_CLEANUP_TAG}" >/dev/null 2>&1 || true'
+                    }
+                }
+            }
         }
 
         success {

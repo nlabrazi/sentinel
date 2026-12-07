@@ -16,7 +16,7 @@ import {
 } from '#server/services/auth'
 import { getEnv, getEnvStatusReport } from '#server/utils/env'
 
-const TEST_SECRET = '0123456789abcdef0123456789abcdef0123456789abcdef'
+const TEST_SECRET = '0123456789abcdef0123456789abcdef0123456789abcdef' // gitleaks:allow (unit test fixture)
 
 describe('auth service & env helpers', () => {
   afterEach(() => {
@@ -42,7 +42,7 @@ describe('auth service & env helpers', () => {
     expect(decryptPayload<SessionPayload>(`${token}x`, TEST_SECRET, 1_900_000_000)).toBeNull()
     expect(decryptPayload<SessionPayload>(tampered, TEST_SECRET, 1_900_000_000)).toBeNull()
     expect(
-      decryptPayload<SessionPayload>(token, 'wrong-secret-0123456789', 1_900_000_000),
+      decryptPayload<SessionPayload>(token, 'wrong-secret-0123456789', 1_900_000_000), // gitleaks:allow (unit test fixture)
     ).toBeNull()
   })
 
