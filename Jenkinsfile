@@ -1,6 +1,14 @@
 @Library('nabster-ci') _
 
 def builtDockerShaTag = ''
+def safeBranchSlug = (env.BRANCH_NAME ?: 'local')
+    .toString()
+    .toLowerCase()
+    .replaceAll('[^a-z0-9]+', '-')
+    .replaceAll('(^-|-$)', '')
+    .take(20) ?: 'local'
+def dbContainerName = "sentinel-ci-db-${safeBranchSlug}-${env.BUILD_NUMBER ?: '0'}".toString()
+def ciDatabaseUrl = "postgresql://sentinel_ci:sentinel_ci@${dbContainerName}:5432/sentinel_test".toString()
 
 pipeline {
     agent any
@@ -8,6 +16,10 @@ pipeline {
     options {
         timestamps()
         disableConcurrentBuilds()
+    }
+
+    environment {
+        SENTINEL_CI_DB = "${dbContainerName}"
     }
 
     stages {
@@ -21,11 +33,11 @@ pipeline {
         stage('Start test database') {
             steps {
                 sh '''
-                    docker rm -f sentinel-ci-db >/dev/null 2>&1 || true
+                    docker rm -f "$SENTINEL_CI_DB" >/dev/null 2>&1 || true
                     docker network inspect sentinel-ci >/dev/null 2>&1 || docker network create sentinel-ci
 
                     docker run -d --rm \
-                        --name sentinel-ci-db \
+                        --name "$SENTINEL_CI_DB" \
                         --network sentinel-ci \
                         -e POSTGRES_DB=sentinel_test \
                         -e POSTGRES_USER=sentinel_ci \
@@ -33,15 +45,15 @@ pipeline {
                         postgres:16-alpine
 
                     for i in $(seq 1 30); do
-                        if docker exec sentinel-ci-db pg_isready -h 127.0.0.1 -U sentinel_ci -d sentinel_test >/dev/null 2>&1; then
-                            echo "PostgreSQL test database is ready"
+                        if docker exec "$SENTINEL_CI_DB" pg_isready -h 127.0.0.1 -U sentinel_ci -d sentinel_test >/dev/null 2>&1; then
+                            echo "PostgreSQL test database ($SENTINEL_CI_DB) is ready"
                             exit 0
                         fi
                         sleep 1
                     done
 
-                    echo "PostgreSQL did not become ready"
-                    docker logs sentinel-ci-db
+                    echo "PostgreSQL ($SENTINEL_CI_DB) did not become ready"
+                    docker logs "$SENTINEL_CI_DB"
                     exit 1
                 '''
             }
@@ -58,7 +70,7 @@ pipeline {
 
             environment {
                 CI = 'true'
-                DATABASE_URL = 'postgresql://sentinel_ci:sentinel_ci@sentinel-ci-db:5432/sentinel_test'
+                DATABASE_URL = "${ciDatabaseUrl}"
                 SESSION_SECRET = 'ci-session-secret-0123456789abcdef0123456789abcdef'
                 AUTH_DEV_BYPASS = 'true'
             }
@@ -102,7 +114,7 @@ pipeline {
                     dockerArgs: '--network sentinel-ci',
                     env: [
                         NODE_ENV: 'test',
-                        DATABASE_URL: 'postgresql://sentinel_ci:sentinel_ci@sentinel-ci-db:5432/sentinel_test',
+                        DATABASE_URL: ciDatabaseUrl,
                         SESSION_SECRET: 'ci-session-secret-0123456789abcdef0123456789abcdef',
                         PROMETHEUS_METRICS_TOKEN: 'ci-metrics-token',
                         AUTH_DEV_BYPASS: 'true',
@@ -145,7 +157,7 @@ pipeline {
 
     post {
         always {
-            sh 'docker rm -f sentinel-ci-db >/dev/null 2>&1 || true'
+            sh 'docker rm -f "$SENTINEL_CI_DB" >/dev/null 2>&1 || true'
             script {
                 if (builtDockerShaTag) {
                     withEnv(["NABSTER_DOCKER_CLEANUP_TAG=${builtDockerShaTag}"]) {
