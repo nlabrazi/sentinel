@@ -1,4 +1,5 @@
 import { eq } from 'drizzle-orm'
+import { z } from 'zod'
 import { getDb } from '#server/db'
 import { projects } from '#server/db/schema'
 import { findProjectBySlugOrThrow, serializeProjectSummary } from '#server/utils/project-serializer'
@@ -16,7 +17,7 @@ export default defineEventHandler(async (event) => {
     throw createError({
       statusCode: 400,
       statusMessage: 'Invalid project payload',
-      data: parsed.error.flatten(),
+      data: z.flattenError(parsed.error),
     })
   }
 
