@@ -589,7 +589,7 @@ CI=true npm run test:e2e
 
 ### 🚀 3. Continuous Integration Pipeline (Jenkins + GHCR + Renovate)
 The pipeline in [`Jenkinsfile`](Jenkinsfile) uses the `nabster-ci` shared library on an isolated `sentinel-ci` Docker network:
-1. **Workspace Prep & Test DB**: Cleans stale workspace files (`git clean -ffdx`) and boots an ephemeral `postgres:16-alpine` container (`pg_isready -h 127.0.0.1`).
+1. **Workspace Prep & Test DB**: Cleans stale workspace files (`git clean -ffdx`) and boots an ephemeral `postgres:19-alpine` container (`pg_isready -h 127.0.0.1`).
 2. **CI, Unit Tests & Build (`node:26-bookworm-slim`)**: `npmCi()`, Biome `check`, `typecheck`, Vitest `test`, and Nuxt `build`.
 3. **End-to-End Tests (`mcr.microsoft.com/playwright:v1.65.1-noble`)**: Runs Drizzle migrations and Playwright E2E against the built server.
 4. **Docker Build & Push**: Builds and publishes the multi-stage production image to GHCR via `dockerBuildAndPush(imageName: 'sentinel', target: 'prod')`.
