@@ -42,7 +42,7 @@ pipeline {
                         -e POSTGRES_DB=sentinel_test \
                         -e POSTGRES_USER=sentinel_ci \
                         -e POSTGRES_PASSWORD=sentinel_ci \
-                        postgres:16-alpine
+                        postgres:19-alpine
 
                     for i in $(seq 1 30); do
                         if docker exec "$SENTINEL_CI_DB" pg_isready -h 127.0.0.1 -U sentinel_ci -d sentinel_test >/dev/null 2>&1; then

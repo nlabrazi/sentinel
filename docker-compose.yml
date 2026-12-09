@@ -2,7 +2,7 @@ name: sentinel
 
 services:
   sentinel-db:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     container_name: sentinel-db
     restart: unless-stopped
     environment:
@@ -12,7 +12,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - sentinel-postgres-data:/var/lib/postgresql/data
+      - sentinel-postgres-data:/var/lib/postgresql
     healthcheck:
       test:
         [
