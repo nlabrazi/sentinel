@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Reset `commitsBehind` to `0` immediately during VPS discovery when the deployed revision matches `latestCommitAvailable`
+
 ## [v0.4.0] - 2026-11-26
 
 ### Added
