@@ -31,7 +31,7 @@
   "dependencies": {
     "@nuxt/ui": "^4.13.1",
     "cron-parser": "^5.10.7",
-    "croner": "^11.0.1",
+    "croner": "^11.1.0",
     "drizzle-orm": "^0.45.4",
     "nuxt": "^4.7.1",
     "pg": "^8.23.1",
@@ -53,6 +53,6 @@
     "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.11",
     "vitest": "^5.1.2",
-    "vue-tsc": "^3.3.14"
+    "vue-tsc": "^3.4.1"
   }
 }
