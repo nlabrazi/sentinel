@@ -15,6 +15,7 @@ import {
   humanizeSlug,
   parseDiscoveryOutput,
   parseProjectRevisionOutput,
+  resolveUpdatedCommitsBehind,
   resolveUpdatedCronMonitoringEnabled,
 } from '#server/services/vps-discovery'
 
@@ -322,6 +323,164 @@ describe('vps discovery parser', () => {
     expect(updates[0]).toMatchObject({
       hasStatusScript: true,
       cronMonitoringEnabled: false,
+    })
+  })
+
+  it('resets commitsBehind to 0 during VPS scan when deployed revision matches latestCommitAvailable', async () => {
+    expect(
+      resolveUpdatedCommitsBehind(
+        {
+          lastCommitDeployed: '1111111',
+          latestCommitAvailable: '2222222abcdef1234567890abcdef1234567890a',
+          commitsBehind: 3,
+        },
+        '2222222abcdef1234567890abcdef1234567890a',
+      ),
+    ).toBe(0)
+
+    expect(
+      resolveUpdatedCommitsBehind(
+        {
+          lastCommitDeployed: '1111111',
+          latestCommitAvailable: '2222222abcdef1234567890abcdef1234567890a',
+          commitsBehind: 3,
+        },
+        '2222222',
+      ),
+    ).toBe(0)
+
+    expect(
+      resolveUpdatedCommitsBehind(
+        {
+          lastCommitDeployed: '1111111',
+          latestCommitAvailable: '2222222abcdef1234567890abcdef1234567890a',
+          commitsBehind: 3,
+        },
+        '3333333',
+      ),
+    ).toBe(3)
+
+    expect(
+      resolveUpdatedCommitsBehind(
+        {
+          lastCommitDeployed: '1111111',
+          latestCommitAvailable: null,
+          commitsBehind: 2,
+        },
+        '2222222',
+      ),
+    ).toBe(2)
+
+    const now = new Date()
+    const existingRows: ProjectRow[] = [
+      {
+        id: 20,
+        slug: 'argandici',
+        name: 'Argandici',
+        kind: 'app',
+        vpsPath: '/srv/apps/argandici',
+        repoUrl: 'https://github.com/nlabrazi/argandici.git',
+        productionBranch: 'master',
+        stagingBranch: 'staging',
+        productionUrl: 'https://argandici.com',
+        grafanaAppValue: null,
+        umamiWebsiteId: null,
+        hasDeployScript: true,
+        hasStatusScript: true,
+        cronMonitoringEnabled: true,
+        maintenanceMode: false,
+        lastCommitDeployed: '1111111',
+        latestCommitAvailable: '2222222abcdef1234567890abcdef1234567890a',
+        commitsBehind: 4,
+        productionCiStatus: 'success',
+        productionCiUrl: null,
+        stagingCommitsAhead: 0,
+        stagingCommitsBehind: 0,
+        umamiVisitors24h: 0,
+        umamiPageviews24h: 0,
+        umamiBounceRate: 0,
+        umamiSyncError: null,
+        umamiSyncedAt: null,
+        screenshotUpdatedAt: null,
+        vpsSyncedAt: now,
+        githubSyncedAt: now,
+        cronSyncedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      },
+      {
+        id: 21,
+        slug: 'sawt-ai',
+        name: 'Sawt Ai',
+        kind: 'app',
+        vpsPath: '/srv/apps/sawt-ai',
+        repoUrl: 'https://github.com/nlabrazi/sawt-ai.git',
+        productionBranch: 'master',
+        stagingBranch: 'staging',
+        productionUrl: 'https://sawt-ai.nabster.dev',
+        grafanaAppValue: null,
+        umamiWebsiteId: null,
+        hasDeployScript: true,
+        hasStatusScript: true,
+        cronMonitoringEnabled: true,
+        maintenanceMode: false,
+        lastCommitDeployed: 'aaaaaaa',
+        latestCommitAvailable: 'bbbbbbb',
+        commitsBehind: 2,
+        productionCiStatus: 'success',
+        productionCiUrl: null,
+        stagingCommitsAhead: 0,
+        stagingCommitsBehind: 0,
+        umamiVisitors24h: 0,
+        umamiPageviews24h: 0,
+        umamiBounceRate: 0,
+        umamiSyncError: null,
+        umamiSyncedAt: null,
+        screenshotUpdatedAt: null,
+        vpsSyncedAt: now,
+        githubSyncedAt: now,
+        cronSyncedAt: null,
+        createdAt: now,
+        updatedAt: now,
+      },
+    ]
+
+    const updates: Array<Record<string, unknown>> = []
+    const fakeDb = {
+      select: vi.fn(() => ({
+        from: vi.fn(async () => existingRows),
+      })),
+      update: vi.fn(() => ({
+        set: vi.fn((values: Record<string, unknown>) => {
+          updates.push(values)
+          return {
+            where: vi.fn(async () => []),
+          }
+        }),
+      })),
+    } as unknown as SentinelDb
+
+    const fakeSsh: SshExecutor = {
+      execute: vi.fn(async () => ({
+        exitCode: 0,
+        stdout: [
+          'argandici\t/srv/apps/argandici\thttps://github.com/nlabrazi/argandici.git\tmaster\t2222222abcdef1234567890abcdef1234567890a\t1\t1\t0\t',
+          'sawt-ai\t/srv/apps/sawt-ai\thttps://github.com/nlabrazi/sawt-ai.git\tmaster\tccccccc\t1\t1\t0\t',
+        ].join('\n'),
+        stderr: '',
+      })),
+    }
+
+    const summary = await discoverVpsProjects(fakeDb, fakeSsh, '/srv/apps')
+    expect(summary.updatedSlugs).toEqual(['argandici', 'sawt-ai'])
+    expect(updates).toHaveLength(2)
+    expect(updates[0]).toMatchObject({
+      lastCommitDeployed: '2222222abcdef1234567890abcdef1234567890a',
+      commitsBehind: 0,
+    })
+    expect(updates[1]).toMatchObject({
+      lastCommitDeployed: 'ccccccc',
+      commitsBehind: 2,
     })
   })
 })

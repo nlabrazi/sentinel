@@ -11,6 +11,7 @@ import { getEnv, type SentinelEnv } from '#server/utils/env'
 import {
   DEFAULT_VPS_ROOT,
   isSafeVpsPath,
+  matchesCommitSha,
   normalizeGithubRepoUrl,
   type SentinelManifest,
   sentinelManifestSchema,
@@ -262,6 +263,21 @@ export function resolveUpdatedCronMonitoringEnabled(
   return existing.cronMonitoringEnabled
 }
 
+export function resolveUpdatedCommitsBehind(
+  existing: Pick<ProjectRow, 'lastCommitDeployed' | 'latestCommitAvailable' | 'commitsBehind'>,
+  discoveredCommit: string | null,
+): number {
+  const nextLastCommitDeployed = discoveredCommit ?? existing.lastCommitDeployed
+  if (
+    nextLastCommitDeployed &&
+    existing.latestCommitAvailable &&
+    matchesCommitSha(nextLastCommitDeployed, existing.latestCommitAvailable)
+  ) {
+    return 0
+  }
+  return existing.commitsBehind
+}
+
 export async function discoverVpsProjects(
   db: SentinelDb,
   ssh: SshExecutor = defaultSshExecutor,
@@ -340,6 +356,7 @@ export async function discoverVpsProjects(
         cronMonitoringEnabled: resolveUpdatedCronMonitoringEnabled(existing, item),
         maintenanceMode: item.maintenanceMode,
         lastCommitDeployed: item.lastCommitDeployed ?? existing.lastCommitDeployed,
+        commitsBehind: resolveUpdatedCommitsBehind(existing, item.lastCommitDeployed),
         vpsSyncedAt: now,
         updatedAt: now,
       })
