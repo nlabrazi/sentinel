@@ -8,6 +8,7 @@ import {
   type ProjectRow,
   projects,
 } from '#server/db/schema'
+import { computeNextCronRunAt } from '#server/services/cron-metrics'
 import {
   buildGithubCompareDeployUrl,
   buildGithubCompareStagingUrl,
@@ -21,6 +22,11 @@ import type {
   ProjectSummaryDto,
   PullRequestDto,
 } from '#shared/types/api'
+import {
+  classifyCronCadence,
+  describeCronSchedule,
+  resolveCronMetadata,
+} from '#shared/utils/cron-schedule'
 
 export async function findProjectBySlugOrThrow(db: SentinelDb, slug: string): Promise<ProjectRow> {
   const rows = await db.select().from(projects).where(eq(projects.slug, slug)).limit(1)
@@ -99,17 +105,30 @@ export function serializeCronJob(
       : row.lastExecutionAt
         ? 'unknown'
         : 'never_run',
+  at = new Date(),
 ): CronJobDto {
+  const meta = resolveCronMetadata(row.name, {
+    storedDescription: row.description,
+    command: row.command,
+  })
+  const nextRun = computeNextCronRunAt(row.schedule, at)
   return {
     id: row.id,
     projectId: row.projectId,
     name: row.name,
+    description: row.description ?? null,
+    resolvedDescription: meta.description,
+    category: meta.category,
+    categoryLabel: meta.categoryLabel,
     command: row.command,
     schedule: row.schedule,
+    scheduleLabel: describeCronSchedule(row.schedule, at),
+    cadence: classifyCronCadence(row.schedule),
     lastStatus: row.lastStatus,
     displayStatus,
     lastDuration: row.lastDuration,
     lastExecutionAt: row.lastExecutionAt?.toISOString() ?? null,
+    nextRunAt: nextRun?.toISOString() ?? null,
     executions: executions.map(serializeJobExecution),
   }
 }
@@ -121,6 +140,7 @@ export function serializeProjectSummary(
     openRenovatePrsCount?: number
     hasRunningDeployment?: boolean
     cronSummaryStatus?: ProjectSummaryDto['cronSummaryStatus']
+    cronJobsCount?: number
   } = {},
 ): ProjectSummaryDto {
   return {
@@ -138,7 +158,9 @@ export function serializeProjectSummary(
     umamiWebsiteId: row.umamiWebsiteId,
     hasDeployScript: row.hasDeployScript,
     hasStatusScript: row.hasStatusScript,
+    hasRunCronScript: row.hasRunCronScript ?? false,
     cronMonitoringEnabled: row.cronMonitoringEnabled,
+    cronJobsCount: extras.cronJobsCount ?? 0,
     maintenanceMode: row.maintenanceMode,
     lastCommitDeployed: row.lastCommitDeployed,
     latestCommitAvailable: row.latestCommitAvailable,

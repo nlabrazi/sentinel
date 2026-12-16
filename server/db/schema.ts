@@ -31,6 +31,7 @@ export const projects = pgTable(
     umamiWebsiteId: text('umami_website_id'),
     hasDeployScript: boolean('has_deploy_script').notNull().default(false),
     hasStatusScript: boolean('has_status_script').notNull().default(false),
+    hasRunCronScript: boolean('has_run_cron_script').notNull().default(false),
     cronMonitoringEnabled: boolean('cron_monitoring_enabled').notNull().default(false),
     maintenanceMode: boolean('maintenance_mode').notNull().default(false),
     lastCommitDeployed: text('last_commit_deployed'),
@@ -90,6 +91,7 @@ export const cronJobs = pgTable(
       .notNull()
       .references(() => projects.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
+    description: text('description'),
     command: text('command').notNull().default('unknown'),
     schedule: text('schedule').notNull().default('unknown'),
     lastStatus: text('last_status').$type<CronStatus>().notNull().default('unknown'),

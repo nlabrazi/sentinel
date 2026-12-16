@@ -46,6 +46,24 @@ export function isValidCronSchedule(schedule: string | null | undefined): boolea
   }
 }
 
+export function computeNextCronRunAt(
+  schedule: string | null | undefined,
+  at = new Date(),
+): Date | null {
+  if (!schedule || schedule === 'unknown' || isManualCronSchedule(schedule)) {
+    return null
+  }
+  try {
+    const expr = CronExpressionParser.parse(schedule.trim(), {
+      currentDate: at,
+      tz: 'UTC',
+    })
+    return expr.next().toDate()
+  } catch {
+    return null
+  }
+}
+
 export function isCronJobOverdue(
   job: Pick<CronJobRow, 'schedule' | 'lastExecutionAt'>,
   options: CronEvalOptions = {},
