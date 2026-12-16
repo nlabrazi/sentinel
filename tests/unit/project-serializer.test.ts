@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { ProjectRow } from '#server/db/schema'
-import { serializeProjectSummary } from '#server/utils/project-serializer'
+import type { CronJobRow, ProjectRow } from '#server/db/schema'
+import { serializeCronJob, serializeProjectSummary } from '#server/utils/project-serializer'
 
 function makeProjectRow(overrides: Partial<ProjectRow> = {}): ProjectRow {
   const now = new Date('2026-11-21T12:00:00Z')
@@ -18,6 +18,7 @@ function makeProjectRow(overrides: Partial<ProjectRow> = {}): ProjectRow {
     umamiWebsiteId: null,
     hasDeployScript: true,
     hasStatusScript: true,
+    hasRunCronScript: false,
     cronMonitoringEnabled: true,
     maintenanceMode: false,
     lastCommitDeployed: 'abc1234',
@@ -44,11 +45,12 @@ function makeProjectRow(overrides: Partial<ProjectRow> = {}): ProjectRow {
 
 describe('project serializer', () => {
   it('computes github links, staging status, and aggregates PR / deploy flags', () => {
-    const dto = serializeProjectSummary(makeProjectRow(), {
+    const dto = serializeProjectSummary(makeProjectRow({ hasRunCronScript: true }), {
       openPrsCount: 4,
       openRenovatePrsCount: 2,
       hasRunningDeployment: true,
       cronSummaryStatus: 'ok',
+      cronJobsCount: 3,
     })
 
     expect(dto.githubRepo).toBe('nlabrazi/sentinel')
@@ -62,6 +64,8 @@ describe('project serializer', () => {
     expect(dto.openPrsCount).toBe(4)
     expect(dto.openRenovatePrsCount).toBe(2)
     expect(dto.hasRunningDeployment).toBe(true)
+    expect(dto.hasRunCronScript).toBe(true)
+    expect(dto.cronJobsCount).toBe(3)
     expect(dto.cronSummaryStatus).toBe('ok')
     expect(dto.productionCiStatus).toBe('failed')
     expect(dto.productionCiUrl).toBe(
@@ -84,5 +88,33 @@ describe('project serializer', () => {
     expect(dto.githubCompareStagingUrl).toBeNull()
     expect(dto.githubCompareDeployUrl).toBeNull()
     expect(dto.cronSummaryStatus).toBe('disabled')
+    expect(dto.cronJobsCount).toBe(0)
+  })
+
+  it('enriches serialized cron jobs with French description, schedule label, cadence and nextRunAt', () => {
+    const now = new Date('2026-12-16T08:00:00Z')
+    const jobRow: CronJobRow = {
+      id: 42,
+      projectId: 1,
+      name: 'vps_borg_backup',
+      description: null,
+      schedule: '30 2 * * *',
+      command: '/usr/local/bin/borg-backup.sh',
+      lastStatus: 'success',
+      lastExecutionAt: new Date('2026-12-16T02:30:00Z'),
+      lastDuration: 64,
+      createdAt: now,
+      updatedAt: now,
+    }
+
+    const dto = serializeCronJob(jobRow, [], undefined, now)
+    expect(dto.description).toBeNull()
+    expect(dto.resolvedDescription).toContain('BorgBackup')
+    expect(dto.category).toBe('backup')
+    expect(dto.categoryLabel).toBe('Sauvegarde & DR')
+    expect(dto.cadence).toBe('daily')
+    expect(dto.scheduleLabel).toBe('Tous les jours à 03h30')
+    expect(dto.displayStatus).toBe('ok')
+    expect(dto.nextRunAt).toBe('2026-12-17T02:30:00.000Z')
   })
 })

@@ -20,6 +20,7 @@ const IGNORED_LEGACY_KEYS = new Set(['version', 'generated_at', 'jobs', 'cron_jo
 
 export interface NormalizedCronJobInput {
   name: string
+  description: string | null
   command: string | null
   schedule: string | null
   lastExecutionAt: Date | null
@@ -91,6 +92,10 @@ export function parseCronStatusPayload(payload: unknown): NormalizedCronJobInput
       continue
     }
 
+    const description =
+      typeof item.description === 'string' && item.description.trim()
+        ? item.description.trim().slice(0, 300)
+        : null
     const command =
       typeof item.command === 'string' && item.command.trim() ? item.command.trim() : null
     const schedule =
@@ -98,6 +103,7 @@ export function parseCronStatusPayload(payload: unknown): NormalizedCronJobInput
 
     normalized.push({
       name,
+      description,
       command,
       schedule,
       lastExecutionAt: parseOptionalDate(item.last_execution_at ?? item.last_run),
@@ -165,6 +171,7 @@ export async function syncProjectCronStatus(
         .values({
           projectId: project.id,
           name: item.name,
+          description: item.description,
           command: item.command ?? 'unknown',
           schedule: item.schedule ?? 'unknown',
           lastStatus: item.lastStatus,
@@ -182,6 +189,7 @@ export async function syncProjectCronStatus(
       await db
         .update(cronJobs)
         .set({
+          description: item.description ?? existing.description,
           command: item.command ?? existing.command ?? 'unknown',
           schedule: item.schedule ?? existing.schedule ?? 'unknown',
           lastStatus: item.lastStatus,

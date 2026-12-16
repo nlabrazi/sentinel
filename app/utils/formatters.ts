@@ -40,3 +40,49 @@ export function formatRelativeTime(isoDate: string | null | undefined, now = new
   const diffDays = Math.floor(diffHours / 24)
   return `il y a ${diffDays} j`
 }
+
+export function formatFutureRelativeTime(
+  isoDate: string | null | undefined,
+  now = new Date(),
+): string {
+  if (!isoDate) {
+    return '—'
+  }
+  const parsed = new Date(isoDate)
+  if (Number.isNaN(parsed.getTime())) {
+    return '—'
+  }
+  const diffSeconds = Math.floor((parsed.getTime() - now.getTime()) / 1000)
+  if (diffSeconds <= 60) {
+    return 'imminent'
+  }
+  const diffMinutes = Math.floor(diffSeconds / 60)
+  if (diffMinutes < 60) {
+    return `dans ${diffMinutes} min`
+  }
+  const diffHours = Math.floor(diffMinutes / 60)
+  if (diffHours < 24) {
+    const remMins = diffMinutes % 60
+    return remMins > 0 && diffHours < 6 ? `dans ${diffHours} h ${remMins}` : `dans ${diffHours} h`
+  }
+  const diffDays = Math.floor(diffHours / 24)
+  return `dans ${diffDays} j`
+}
+
+export function formatParisDateTime(isoDate: string | null | undefined): string {
+  if (!isoDate) {
+    return '—'
+  }
+  const parsed = new Date(isoDate)
+  if (Number.isNaN(parsed.getTime())) {
+    return '—'
+  }
+  const formatter = new Intl.DateTimeFormat('fr-FR', {
+    timeZone: 'Europe/Paris',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+  return formatter.format(parsed).replace(':', 'h')
+}

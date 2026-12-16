@@ -31,6 +31,7 @@ export interface DiscoveredVpsProject {
   umamiWebsiteId: string | null
   hasDeployScript: boolean
   hasStatusScript: boolean
+  hasRunCronScript: boolean
   cronMonitoringEnabled: boolean
   maintenanceMode: boolean
   lastCommitDeployed: string | null
@@ -147,10 +148,11 @@ export function buildVpsDiscoveryCommand(appsRoot = DEFAULT_VPS_ROOT): string {
     '  fi',
     '  has_deploy=0; [ -x "$dir/deploy.sh" ] && has_deploy=1',
     '  has_status=0; ([ -x "$dir/status.sh" ] || [ -f "$dir/sentinel/cron-status.json" ]) && has_status=1',
+    '  has_run_cron=0; [ -x "$dir/run-cron.sh" ] && has_run_cron=1',
     '  maint=0; [ -f "$dir/maintenance.on" ] && maint=1',
     '  manifest=""',
     '  if [ -f "$dir/sentinel.json" ]; then manifest="$(base64 "$dir/sentinel.json" 2>/dev/null | tr -d "\\n\\r" || true)"; elif [ -f "$dir/repo/sentinel.json" ]; then manifest="$(base64 "$dir/repo/sentinel.json" 2>/dev/null | tr -d "\\n\\r" || true)"; fi',
-    '  printf "%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n" "$slug" "$dir" "$repo" "$branch" "$sha" "$has_deploy" "$has_status" "$maint" "$manifest"',
+    '  printf "%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\t%s\\n" "$slug" "$dir" "$repo" "$branch" "$sha" "$has_deploy" "$has_status" "$maint" "$manifest" "$has_run_cron"',
     'done',
   ].join('\n')
 
@@ -186,6 +188,7 @@ export function parseDiscoveryOutput(
       hasStatusRaw = '0',
       maintRaw = '0',
       manifestB64 = '',
+      hasRunCronRaw = '0',
     ] = parts
 
     if (!slug || !isSafeVpsPath(vpsPath, appsRoot)) {
@@ -211,6 +214,7 @@ export function parseDiscoveryOutput(
 
     const hasDeployScript = hasDeployRaw === '1'
     const hasStatusScript = hasStatusRaw === '1'
+    const hasRunCronScript = hasRunCronRaw === '1'
     const maintenanceMode = maintRaw === '1'
 
     const repoUrl = normalizeGithubRepoUrl(rawRepo)
@@ -240,6 +244,7 @@ export function parseDiscoveryOutput(
       umamiWebsiteId: manifest?.umami_website_id ?? null,
       hasDeployScript,
       hasStatusScript,
+      hasRunCronScript,
       cronMonitoringEnabled: manifest?.cron_monitoring ?? hasStatusScript,
       maintenanceMode,
       lastCommitDeployed,
@@ -317,6 +322,7 @@ export async function discoverVpsProjects(
         umamiWebsiteId: item.umamiWebsiteId,
         hasDeployScript: item.hasDeployScript,
         hasStatusScript: item.hasStatusScript,
+        hasRunCronScript: item.hasRunCronScript,
         cronMonitoringEnabled: item.cronMonitoringEnabled,
         maintenanceMode: item.maintenanceMode,
         lastCommitDeployed: item.lastCommitDeployed,
@@ -353,6 +359,7 @@ export async function discoverVpsProjects(
             : existing.umamiWebsiteId,
         hasDeployScript: item.hasDeployScript,
         hasStatusScript: item.hasStatusScript,
+        hasRunCronScript: item.hasRunCronScript,
         cronMonitoringEnabled: resolveUpdatedCronMonitoringEnabled(existing, item),
         maintenanceMode: item.maintenanceMode,
         lastCommitDeployed: item.lastCommitDeployed ?? existing.lastCommitDeployed,

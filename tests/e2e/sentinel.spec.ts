@@ -35,7 +35,9 @@ test.describe('Sentinel v2 core user journeys', () => {
     await page.getByRole('button', { name: 'Vue liste' }).click()
   })
 
-  test('navigates between Cockpit, Deployments Hub and Ops Control Center', async ({ page }) => {
+  test('navigates between Cockpit, Deployments Hub, Crons Hub and Ops Control Center', async ({
+    page,
+  }) => {
     const pageErrors: string[] = []
     page.on('pageerror', (err) => pageErrors.push(err.message))
 
@@ -46,6 +48,15 @@ test.describe('Sentinel v2 core user journeys', () => {
     await expect(page.getByRole('heading', { name: 'Hub Déploiements' })).toBeVisible()
     await expect(page.getByText('Taux de succès')).toBeVisible()
     await expect(page.getByRole('combobox', { name: 'Filtrer par projet' })).toBeVisible()
+
+    await page.getByRole('link', { name: 'Crons', exact: true }).click()
+    await expect(page).toHaveURL(/\/crons/)
+    await expect(page.getByRole('heading', { name: 'Crons & Automatisations' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Crons supervisés VPS' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { name: /Automatisations internes Sentinel/ }),
+    ).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Sync Crons' })).toBeVisible()
 
     await page.getByRole('link', { name: 'Ops Center' }).click()
     await expect(page).toHaveURL(/\/settings/)
@@ -75,7 +86,7 @@ test.describe('Sentinel v2 core user journeys', () => {
     expect(body).toContain('# TYPE sentinel_cron_project_healthy gauge')
   })
 
-  test('exposes typed JSON for /api/auth/me and /api/projects', async ({ request }) => {
+  test('exposes typed JSON for /api/auth/me, /api/projects and /api/crons', async ({ request }) => {
     const meRes = await request.get('/api/auth/me')
     expect(meRes.status()).toBe(200)
     const me = (await meRes.json()) as { user: { username: string }; authMode: string }
@@ -91,5 +102,17 @@ test.describe('Sentinel v2 core user journeys', () => {
     expect(Array.isArray(payload.projects)).toBe(true)
     expect(Array.isArray(payload.openPullRequests)).toBe(true)
     expect(typeof payload.kpis.totalProjects).toBe('number')
+
+    const cronsRes = await request.get('/api/crons')
+    expect(cronsRes.status()).toBe(200)
+    const cronsPayload = (await cronsRes.json()) as {
+      jobs: unknown[]
+      internalTasks: unknown[]
+      kpis: { totalVpsJobs: number; totalInternalTasks: number }
+    }
+    expect(Array.isArray(cronsPayload.jobs)).toBe(true)
+    expect(Array.isArray(cronsPayload.internalTasks)).toBe(true)
+    expect(typeof cronsPayload.kpis.totalVpsJobs).toBe('number')
+    expect(typeof cronsPayload.kpis.totalInternalTasks).toBe('number')
   })
 })

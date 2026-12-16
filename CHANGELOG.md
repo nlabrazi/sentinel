@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add dedicated Crons & Automations Hub (`/crons`) with global KPIs, `Europe/Paris` schedule timeline, human French descriptions (stored `description` + built-in fallback catalog), clickable execution history/logs drawer, and internal `croner` scheduler overview
+- Support safe manual execution for internal `croner` tasks (`POST /api/ops/scheduler/:name/run`) and VPS cron jobs (`POST /api/crons/:id/run`) via an explicit `/srv/apps/<slug>/run-cron.sh <job_name>` contract with concurrency locking and automatic post-run status sync
+- Detect executable `run-cron.sh` scripts during VPS discovery (`projects.has_run_cron_script`) and persist optional `description` from `cron-status.json` (`cron_jobs.description`, migration `0003`)
+- Add compact `DashboardServiceRow` component for infrastructure services and cron projects without empty screenshot placeholders, with direct links to `/crons?project=<slug>`
+
+### Changed
+
+- Segment Cockpit (`/`) into **Action requise**, **Applications Web**, and a collapsible **Services & Infrastructure** section (state persisted in `localStorage`) so web apps and background services are no longer mixed together
+- Simplify the `Tâches planifiées (croner)` card in `/settings` into a status summary linking to `/crons#internal-scheduler`
+- Enrich project `CronPanel` with human descriptions, `Europe/Paris` schedule labels, next run timestamps, Hub Crons shortcut, and manual run trigger
+
 ### Fixed
 
 - Reset `commitsBehind` to `0` immediately during VPS discovery when the deployed revision matches `latestCommitAvailable`

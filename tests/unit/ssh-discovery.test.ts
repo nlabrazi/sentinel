@@ -115,6 +115,20 @@ describe('vps discovery parser', () => {
     expect(cmd).toContain('org.opencontainers.image.revision')
     expect(cmd).toContain('org.opencontainers.image.source')
     expect(cmd).toContain('ghcr.io/*')
+    expect(cmd).toContain('run-cron.sh')
+  })
+
+  it('parses optional 10th field for executable run-cron.sh while preserving backwards compatibility', () => {
+    const stdout = [
+      'monitoring\t/srv/apps/monitoring\t\t\t\t0\t1\t0\t\t1',
+      'umami\t/srv/apps/umami\t\t\t\t0\t1\t0\t',
+    ].join('\n')
+    const { projects, warnings } = parseDiscoveryOutput(stdout, '/srv/apps')
+
+    expect(warnings).toEqual([])
+    expect(projects).toHaveLength(2)
+    expect(projects[0]).toMatchObject({ slug: 'monitoring', hasRunCronScript: true })
+    expect(projects[1]).toMatchObject({ slug: 'umami', hasRunCronScript: false })
   })
 
   it('parses GHCR-only container discoveries populated from OCI image labels without local git checkout', () => {
@@ -271,6 +285,7 @@ describe('vps discovery parser', () => {
       umamiWebsiteId: null,
       hasDeployScript: true,
       hasStatusScript: true,
+      hasRunCronScript: false,
       cronMonitoringEnabled: false,
       maintenanceMode: false,
       lastCommitDeployed: '1111111',
@@ -387,6 +402,7 @@ describe('vps discovery parser', () => {
         umamiWebsiteId: null,
         hasDeployScript: true,
         hasStatusScript: true,
+        hasRunCronScript: false,
         cronMonitoringEnabled: true,
         maintenanceMode: false,
         lastCommitDeployed: '1111111',
@@ -422,6 +438,7 @@ describe('vps discovery parser', () => {
         umamiWebsiteId: null,
         hasDeployScript: true,
         hasStatusScript: true,
+        hasRunCronScript: false,
         cronMonitoringEnabled: true,
         maintenanceMode: false,
         lastCommitDeployed: 'aaaaaaa',

@@ -47,6 +47,7 @@ export default defineEventHandler(async (): Promise<ProjectsDashboardResponse> =
       openRenovatePrsCount: prCount.renovate,
       hasRunningDeployment: runningProjectIds.has(row.id),
       cronSummaryStatus: evaluateProjectCronSummary(row, projectCrons),
+      cronJobsCount: projectCrons.length,
     })
   })
 
