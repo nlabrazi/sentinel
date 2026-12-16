@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { formatDuration, formatRelativeTime, shortSha } from '~/utils/formatters'
+import {
+  formatDuration,
+  formatFutureRelativeTime,
+  formatParisDateTime,
+  formatRelativeTime,
+  shortSha,
+} from '~/utils/formatters'
 
 describe('UI formatting helpers', () => {
   it('truncates commit SHAs and handles missing values', () => {
@@ -22,5 +28,20 @@ describe('UI formatting helpers', () => {
     expect(formatRelativeTime('2026-11-21T11:45:00Z', now)).toBe('il y a 15 min')
     expect(formatRelativeTime('2026-11-21T09:00:00Z', now)).toBe('il y a 3 h')
     expect(formatRelativeTime('2026-11-19T12:00:00Z', now)).toBe('il y a 2 j')
+  })
+
+  it('formats future relative timestamps and Europe/Paris datetimes in French', () => {
+    const now = new Date('2026-12-16T10:00:00Z')
+    expect(formatFutureRelativeTime(null, now)).toBe('—')
+    expect(formatFutureRelativeTime('2026-12-16T10:00:25Z', now)).toBe('imminent')
+    expect(formatFutureRelativeTime('2026-12-16T10:25:00Z', now)).toBe('dans 25 min')
+    expect(formatFutureRelativeTime('2026-12-16T13:15:00Z', now)).toBe('dans 3 h 15')
+    expect(formatFutureRelativeTime('2026-12-18T10:00:00Z', now)).toBe('dans 2 j')
+    expect(formatFutureRelativeTime('2026-12-16T09:59:00Z', now)).toBe('imminent')
+
+    expect(formatParisDateTime(null)).toBe('—')
+    // Winter CET = UTC+1 -> 10:30 UTC is 11h30 Paris
+    const formatted = formatParisDateTime('2026-12-16T10:30:00Z')
+    expect(formatted).toContain('11h30')
   })
 })

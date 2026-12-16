@@ -35,7 +35,7 @@
       <ul>
         <li><a href="#sentinel-json-manifest">sentinel.json Manifest</a></li>
         <li><a href="#deploy-sh-contract">deploy.sh Contract</a></li>
-        <li><a href="#status-sh-cron-status-json-contract">status.sh &amp; cron-status.json Contract</a></li>
+        <li><a href="#status-sh-cron-status-json-contract">status.sh, cron-status.json &amp; run-cron.sh Contracts</a></li>
         <li><a href="#prometheus-cron-metrics">Prometheus Cron Metrics (/metrics)</a></li>
         <li><a href="#health-analytics-layer">Health Endpoint &amp; Analytics Layer</a></li>
         <li><a href="#quick-terminal-security-model">Quick Terminal Security Model</a></li>
@@ -78,10 +78,10 @@ It is not built to duplicate Prometheus, Grafana, Loki, or raw SSH access. Rathe
 
 - 🛰️ **Automatic VPS & OCI Discovery (`/srv/apps/*`)**: Scans your VPS over SSH (`ssh2`) to discover deployed directories, GitHub remotes, live Git `HEAD` commits, GHCR OCI image revision/source labels (`org.opencontainers.image.*`), `deploy.sh` / `status.sh` contracts, `maintenance.on` flags, and optional `sentinel.json` manifests — zero manual seeding.
 - 🔁 **Standardized & Self-Deploying SSH Pipeline**: One-click deployments via SSH executing `/srv/apps/<slug>/deploy.sh` with PostgreSQL transactional locks (`SELECT FOR UPDATE`), real-time Server-Sent Events (SSE) log streaming, post-deploy VPS revision verification, and detached self-deployment with startup reconciliation and UI reconnection.
-- 🧭 **Calm Priority-Sorted Cockpit & Tabbed Project View**: Netlify-inspired operations layout with priority sorting (`app/utils/project-priority.ts`), live deploy slideover, tabbed project views, and production CI status surfaced directly from GitHub.
+- 🧭 **Calm Segmented Cockpit & Tabbed Project View**: Netlify-inspired operations layout separating urgent items (**Action requise**), **Applications Web** (with previews), and a collapsible **Services & Infrastructure** section using compact rows, plus live deploy slideover and GitHub production CI status.
 - 🧾 **Centralized Deployments Hub (`/deploys`)**: Global view of all deployments across projects with live KPIs, success rate, average duration, status/project filters, search, and expandable log viewer.
+- ⏱️ **Crons & Automations Hub (`/crons`) & Prometheus Export (`/metrics`)**: Dedicated view unifying all VPS crons and internal `croner` pollers with `Europe/Paris` schedule timeline, human descriptions, clickable execution logs, safe on-demand re-runs (`run-cron.sh`), and Bearer-protected `sentinel_cron_*` Prometheus gauges.
 - 🔗 **GitHub Synchronization, Drift & Renovate Queue**: Tracks commits behind production, `staging` vs `production` drift with direct GitHub compare links, production CI workflow status, and aggregates all open **Renovate PRs** across your repositories.
-- ⏱️ **Cron Supervision & Prometheus Export (`/metrics`)**: Evaluates UTC cron schedules (`cron-parser`) with overdue grace periods and exposes `sentinel_cron_*` gauges in Prometheus 0.0.4 format protected by a Bearer token.
 - 💻 **Interactive Quick Terminal**: In-browser SSH diagnostic terminal with a strict server-side binary whitelist and secret-access guardrails.
 - 🖼️ **Automated Project Screenshots**: Captures 16:9 website previews via **ApiFlash** (post-deploy or on demand) and stores them directly in PostgreSQL (`project_screenshots`) without external blob storage.
 - 📈 **Umami Analytics v2 & Public Healthcheck**: 24-hour site traffic metrics auto-matched by domain for managed apps, plus built-in Umami tracking and unauthenticated `GET /api/health` provided by `@nlabrazi/nuxt-layer`.
@@ -124,8 +124,10 @@ It is not built to duplicate Prometheus, Grafana, Loki, or raw SSH access. Rathe
 - Auto-enriches missing `production_url` and `grafana_app_value` from the GitHub repository's `homepage` field.
 - Aggregates open Pull Requests across all projects with a dedicated **Renovate PR Queue** right on the cockpit dashboard.
 
-### ⏱️ 5. Cron Job Supervision & Prometheus Exporter
-- Parses status reported by `/srv/apps/<slug>/status.sh` or `/srv/apps/<slug>/sentinel/cron-status.json`.
+### ⏱️ 5. Crons & Automations Hub (`/crons`), Manual Runner & Prometheus Exporter
+- Dedicated `/crons` hub combining all discovered VPS cron jobs and Sentinel's internal `croner` tasks in one screen with global KPIs, `Europe/Paris` chronological timeline, category/project/status filters, clickable execution history dots, and a slideover log viewer.
+- Parses status reported by `/srv/apps/<slug>/status.sh` or `/srv/apps/<slug>/sentinel/cron-status.json` (including optional `description` metadata, backed by a built-in fallback catalog).
+- Supports safe manual re-runs for internal `croner` tasks (`POST /api/ops/scheduler/:name/run`) and for VPS cron jobs exposing `/srv/apps/<slug>/run-cron.sh <job_name>` (`POST /api/crons/:id/run`, with strict job-name validation, concurrency lock, and automatic status resync).
 - Evaluates standard 5-field UTC cron expressions via `cron-parser` (and handles `schedule: "manual"` probes cleanly without false alerts).
 - Exposes `GET /metrics` in Prometheus 0.0.4 text format protected by a timing-safe Bearer token (`PROMETHEUS_METRICS_TOKEN`).
 
@@ -333,7 +335,7 @@ Each deployable project exposes an executable deployment script at:
 If your `/srv/apps/*/repo` directories are owned by another user (e.g. `zref`) while Sentinel connects over SSH as a dedicated read-only user (`sentinel`), set `SSH_DEPLOY_AS_USER=zref` and add a single scoped `sudoers` rule on the VPS (`/etc/sudoers.d/sentinel`):
 
 ```sudoers
-sentinel ALL=(zref) NOPASSWD: /srv/apps/*/deploy.sh
+sentinel ALL=(zref) NOPASSWD: /srv/apps/*/deploy.sh, /srv/apps/*/run-cron.sh
 ```
 
 Sentinel will execute `sudo -n -H -u zref /srv/apps/<slug>/deploy.sh`, keeping `sentinel` read-only everywhere else while preserving the target user's Git ownership and SSH deploy keys.
@@ -362,7 +364,7 @@ echo "==> [$(date -u +%T)] Deployment finished successfully."
 ```
 
 <a id="status-sh-cron-status-json-contract"></a>
-### 📡 status.sh & cron-status.json Contract
+### 📡 status.sh, cron-status.json & run-cron.sh Contracts
 
 For projects running scheduled batch jobs, Sentinel inspects status published at `/srv/apps/<project>/sentinel/cron-status.json` or printed to `stdout` by `/srv/apps/<project>/status.sh`:
 
@@ -372,6 +374,7 @@ For projects running scheduled batch jobs, Sentinel inspects status published at
   "jobs": [
     {
       "name": "daily-import",
+      "description": "Imports daily snapshots and reconciles statistics",
       "command": "./bin/daily-import",
       "schedule": "0 2 * * *",
       "last_execution_at": "2026-11-21T02:00:12Z",
@@ -383,7 +386,28 @@ For projects running scheduled batch jobs, Sentinel inspects status published at
 }
 ```
 
-*(Legacy `cron_jobs` arrays, object maps, and `schedule: "manual"` probe entries are also supported; `ok`/`error` statuses normalize to `success`/`failed`.)*
+*(The `description` field is optional — Sentinel falls back to a built-in catalog when omitted. Legacy `cron_jobs` arrays, object maps, and `schedule: "manual"` probe entries are also supported; `ok`/`error` statuses normalize to `success`/`failed`.)*
+
+#### Optional Manual Trigger Contract (`run-cron.sh`)
+
+To trigger a VPS cron job on demand from `/crons` (or a project's Cron panel) without ever executing arbitrary shell commands stored in JSON, expose an executable script at `/srv/apps/<project>/run-cron.sh` accepting the safe job name as `$1`:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+case "${1:-}" in
+  daily-import)
+    exec /srv/apps/my-project/bin/daily-import
+    ;;
+  *)
+    echo "Unknown cron job: ${1:-}" >&2
+    exit 64
+    ;;
+esac
+```
+
+Sentinel automatically detects executable `run-cron.sh` files during VPS discovery (`has_run_cron_script`) and invokes them using the same least-privilege `SSH_DEPLOY_AS_USER` pattern as `deploy.sh` (`sudo -n -H -u <user> /srv/apps/<slug>/run-cron.sh <job_name>`), followed by an automatic cron status resync.
 
 <a id="prometheus-cron-metrics"></a>
 ### 📈 Prometheus Cron Metrics (`/metrics`)
@@ -567,7 +591,7 @@ Unit tests live under `tests/unit/` and cover every server domain service and UI
 - **Authentication & Env (`auth.test.ts`)**: AES-256-GCM session crypto, PKCE S256 OIDC flow, admin group/email guard, public path allowlist (including `/api/health` and legacy `/users/sign_in`), and production bypass lockdown.
 - **VPS Discovery & SSH (`ssh-discovery.test.ts`)**: `/srv/apps/*` scan output parsing, deploy-key aliases, GHCR OCI label extraction, `sentinel.json` manifest parsing, cron monitoring resolution, and `known_hosts` verification.
 - **Deployments & Security (`deploy.test.ts`, `quick-command.test.ts`, `maintenance.test.ts`)**: PostgreSQL concurrency locking, detached self-deployment reconciliation, post-deploy revision checks, log truncation, Quick Terminal whitelist enforcement, and `maintenance.on` toggles.
-- **Integrations, Serialization & UI (`github.test.ts`, `cron-metrics.test.ts`, `umami.test.ts`, `grafana.test.ts`, `screenshot.test.ts`, `scheduler.test.ts`, `project-priority.test.ts`, `project-serializer.test.ts`, `schemas.test.ts`, `formatters.test.ts`, `smoke.test.ts`)**: Branch drift, production CI status, Renovate PR detection, UTC Prometheus gauges, ApiFlash capture, priority sorting, and `croner` heartbeats.
+- **Integrations, Serialization & UI (`github.test.ts`, `cron-metrics.test.ts`, `cron-schedule.test.ts`, `cron-run.test.ts`, `umami.test.ts`, `grafana.test.ts`, `screenshot.test.ts`, `scheduler.test.ts`, `project-priority.test.ts`, `project-serializer.test.ts`, `schemas.test.ts`, `formatters.test.ts`, `smoke.test.ts`)**: Branch drift, production CI status, Renovate PR detection, UTC Prometheus gauges, `Europe/Paris` schedule formatting, safe `run-cron.sh` manual execution, ApiFlash capture, priority sorting, and `croner` heartbeats.
 
 ```bash
 npm test
@@ -578,7 +602,7 @@ npm run test:coverage
 Browser journeys under `tests/e2e/sentinel.spec.ts` run headless against the built Nitro server and PostgreSQL 16:
 - Dedicated `/login` Authentik SSO entry screen and button href validation.
 - Cockpit VPS dashboard KPIs, priority sorting, search, kind filters, and VPS scan trigger.
-- Full navigation flow across Cockpit, Deployments Hub (`/deploys`), and Ops Control Center (`/settings`) asserting zero runtime `pageerror`s.
+- Full navigation flow across Cockpit, Deployments Hub (`/deploys`), Crons Hub (`/crons`), and Ops Control Center (`/settings`) asserting zero runtime `pageerror`s.
 - Prometheus `GET /metrics` Bearer authentication (`401` vs `200` in `0.0.4` format) and typed API responses.
 
 ```bash
