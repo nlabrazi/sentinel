@@ -12,6 +12,7 @@ type StatusFilter = 'all' | 'attention' | 'deploy' | 'cron' | 'staging'
 type ViewMode = 'list' | 'grid'
 
 const VIEW_MODE_KEY = 'sentinel_cockpit_view'
+const SERVICES_OPEN_KEY = 'sentinel_cockpit_services_open'
 
 const toast = useToast()
 const { data, pending, refresh } = await useFetch<ProjectsDashboardResponse>('/api/projects')
@@ -20,6 +21,7 @@ const search = ref('')
 const kindFilter = ref<'all' | 'app' | 'service' | 'cron'>('all')
 const statusFilter = ref<StatusFilter>('all')
 const viewMode = ref<ViewMode>('list')
+const servicesExpanded = ref(true)
 const scanning = ref(false)
 const syncingGithub = ref(false)
 const renovateDrawerOpen = ref(false)
@@ -42,12 +44,23 @@ onMounted(() => {
   if (saved === 'list' || saved === 'grid') {
     viewMode.value = saved
   }
+  const savedServicesOpen = window.localStorage.getItem(SERVICES_OPEN_KEY)
+  if (savedServicesOpen === 'false') {
+    servicesExpanded.value = false
+  }
 })
 
 function setViewMode(mode: ViewMode) {
   viewMode.value = mode
   if (import.meta.client) {
     window.localStorage.setItem(VIEW_MODE_KEY, mode)
+  }
+}
+
+function toggleServicesExpanded() {
+  servicesExpanded.value = !servicesExpanded.value
+  if (import.meta.client) {
+    window.localStorage.setItem(SERVICES_OPEN_KEY, String(servicesExpanded.value))
   }
 }
 
@@ -62,6 +75,10 @@ const stagingAheadCount = computed(
     allProjects.value.filter(
       (p) => p.stagingSyncStatus === 'ahead' || p.stagingSyncStatus === 'diverged',
     ).length,
+)
+
+const isDefaultSegmentedView = computed(
+  () => kindFilter.value === 'all' && statusFilter.value === 'all' && !search.value.trim(),
 )
 
 const filteredProjects = computed(() => {
@@ -99,6 +116,42 @@ const filteredProjects = computed(() => {
   })
 
   return sortProjectsByPriority(matched)
+})
+
+const attentionSectionProjects = computed(() =>
+  filteredProjects.value.filter((project) => getProjectAttentionState(project).needsAttention),
+)
+
+const calmAppProjects = computed(() =>
+  filteredProjects.value.filter(
+    (project) => project.kind === 'app' && !getProjectAttentionState(project).needsAttention,
+  ),
+)
+
+const calmServiceProjects = computed(() =>
+  filteredProjects.value.filter(
+    (project) => project.kind !== 'app' && !getProjectAttentionState(project).needsAttention,
+  ),
+)
+
+const filteredAppProjects = computed(() =>
+  filteredProjects.value.filter((project) => project.kind === 'app'),
+)
+
+const filteredServiceProjects = computed(() =>
+  filteredProjects.value.filter((project) => project.kind !== 'app'),
+)
+
+const servicesCollapsedSummary = computed(() => {
+  const total = calmServiceProjects.value.length
+  const totalCrons = calmServiceProjects.value.reduce((acc, p) => acc + p.cronJobsCount, 0)
+  const parts = [`${total} service${total > 1 ? 's' : ''} au vert`]
+  if (totalCrons > 0) {
+    parts.push(
+      `${totalCrons} cron${totalCrons > 1 ? 's' : ''} supervisé${totalCrons > 1 ? 's' : ''}`,
+    )
+  }
+  return parts.join(' · ')
 })
 
 function toggleStatusFilter(next: StatusFilter) {
@@ -461,41 +514,224 @@ async function handleProjectSyncCron(project: ProjectSummaryDto) {
       </div>
     </div>
 
-    <!-- Projects List (Netlify style) or Grid -->
+    <!-- Segmented Cockpit (default view) or Filtered View -->
     <div v-if="pending" class="space-y-2.5">
       <UCard v-for="i in 4" :key="i" class="h-20 animate-pulse" />
     </div>
 
-    <div
-      v-else-if="filteredProjects.length > 0 && viewMode === 'list'"
-      class="divide-y divide-default overflow-hidden rounded-xl border border-default bg-default"
-    >
-      <DashboardProjectRow
-        v-for="(project, index) in filteredProjects"
-        :key="project.slug"
-        :project="project"
-        :priority="index < 3"
-        :deploying="deployingSlug === project.slug"
-        @deploy="handleDirectDeploy"
-        @sync-github="handleProjectSyncGithub"
-        @sync-cron="handleProjectSyncCron"
-      />
+    <div v-else-if="filteredProjects.length > 0 && isDefaultSegmentedView" class="space-y-6">
+      <!-- 1. Urgent / Needs Attention (all kinds) -->
+      <section
+        v-if="attentionSectionProjects.length > 0"
+        aria-labelledby="cockpit-attention-heading"
+        class="space-y-2.5"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <UIcon name="i-lucide-bell-ring" class="size-4 text-warning" aria-hidden="true" />
+            <h2 id="cockpit-attention-heading" class="text-sm font-semibold tracking-tight">
+              Action requise
+            </h2>
+            <UBadge color="warning" variant="subtle" size="xs">
+              {{ attentionSectionProjects.length }}
+            </UBadge>
+          </div>
+        </div>
+
+        <div
+          class="divide-y divide-default overflow-hidden rounded-xl border border-warning/40 bg-default"
+        >
+          <template v-for="(project, index) in attentionSectionProjects" :key="project.slug">
+            <DashboardProjectRow
+              v-if="project.kind === 'app'"
+              :project="project"
+              :priority="index < 3"
+              :deploying="deployingSlug === project.slug"
+              @deploy="handleDirectDeploy"
+              @sync-github="handleProjectSyncGithub"
+              @sync-cron="handleProjectSyncCron"
+            />
+            <DashboardServiceRow
+              v-else
+              :project="project"
+              :deploying="deployingSlug === project.slug"
+              @deploy="handleDirectDeploy"
+              @sync-github="handleProjectSyncGithub"
+              @sync-cron="handleProjectSyncCron"
+            />
+          </template>
+        </div>
+      </section>
+
+      <!-- 2. Web Applications -->
+      <section
+        v-if="calmAppProjects.length > 0"
+        aria-labelledby="cockpit-apps-heading"
+        class="space-y-2.5"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <UIcon name="i-lucide-globe" class="size-4 text-primary" aria-hidden="true" />
+            <h2 id="cockpit-apps-heading" class="text-sm font-semibold tracking-tight">
+              Applications Web
+            </h2>
+            <UBadge color="neutral" variant="subtle" size="xs">
+              {{ calmAppProjects.length }}
+            </UBadge>
+          </div>
+        </div>
+
+        <div
+          v-if="viewMode === 'list'"
+          class="divide-y divide-default overflow-hidden rounded-xl border border-default bg-default"
+        >
+          <DashboardProjectRow
+            v-for="(project, index) in calmAppProjects"
+            :key="project.slug"
+            :project="project"
+            :priority="attentionSectionProjects.length === 0 && index < 3"
+            :deploying="deployingSlug === project.slug"
+            @deploy="handleDirectDeploy"
+            @sync-github="handleProjectSyncGithub"
+            @sync-cron="handleProjectSyncCron"
+          />
+        </div>
+
+        <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <DashboardProjectCard
+            v-for="(project, index) in calmAppProjects"
+            :key="project.slug"
+            :project="project"
+            :priority="attentionSectionProjects.length === 0 && index < 3"
+            :deploying="deployingSlug === project.slug"
+            @deploy="handleDirectDeploy"
+            @sync-github="handleProjectSyncGithub"
+            @sync-cron="handleProjectSyncCron"
+          />
+        </div>
+      </section>
+
+      <!-- 3. Services & Infrastructure (collapsible, compact rows) -->
+      <section
+        v-if="calmServiceProjects.length > 0"
+        aria-labelledby="cockpit-services-heading"
+        class="space-y-2.5"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="cockpit-services-heading" class="text-sm font-semibold tracking-tight">
+              <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-md py-0.5 pr-1 text-left transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                :aria-expanded="servicesExpanded"
+                aria-controls="cockpit-services-panel"
+                @click="toggleServicesExpanded"
+              >
+                <UIcon
+                  :name="servicesExpanded ? 'i-lucide-chevron-down' : 'i-lucide-chevron-right'"
+                  class="size-4 text-muted"
+                  aria-hidden="true"
+                />
+                <UIcon name="i-lucide-server" class="size-4 text-muted" aria-hidden="true" />
+                <span>Services &amp; Infrastructure</span>
+              </button>
+            </h2>
+            <UBadge color="neutral" variant="subtle" size="xs">
+              {{ calmServiceProjects.length }}
+            </UBadge>
+            <span v-if="!servicesExpanded" class="text-xs text-muted">
+              {{ servicesCollapsedSummary }}
+            </span>
+          </div>
+
+          <UButton
+            to="/crons"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            trailing-icon="i-lucide-arrow-right"
+          >
+            Hub Crons
+          </UButton>
+        </div>
+
+        <div
+          v-show="servicesExpanded"
+          id="cockpit-services-panel"
+          class="divide-y divide-default overflow-hidden rounded-xl border border-default bg-default"
+        >
+          <DashboardServiceRow
+            v-for="project in calmServiceProjects"
+            :key="project.slug"
+            :project="project"
+            :deploying="deployingSlug === project.slug"
+            @deploy="handleDirectDeploy"
+            @sync-github="handleProjectSyncGithub"
+            @sync-cron="handleProjectSyncCron"
+          />
+        </div>
+      </section>
     </div>
 
-    <div
-      v-else-if="filteredProjects.length > 0 && viewMode === 'grid'"
-      class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
-    >
-      <DashboardProjectCard
-        v-for="(project, index) in filteredProjects"
-        :key="project.slug"
-        :project="project"
-        :priority="index < 3"
-        :deploying="deployingSlug === project.slug"
-        @deploy="handleDirectDeploy"
-        @sync-github="handleProjectSyncGithub"
-        @sync-cron="handleProjectSyncCron"
-      />
+    <!-- Filtered Results (smart row/card by project kind) -->
+    <div v-else-if="filteredProjects.length > 0" class="space-y-4">
+      <div
+        v-if="viewMode === 'list'"
+        class="divide-y divide-default overflow-hidden rounded-xl border border-default bg-default"
+      >
+        <template v-for="(project, index) in filteredProjects" :key="project.slug">
+          <DashboardProjectRow
+            v-if="project.kind === 'app'"
+            :project="project"
+            :priority="index < 3"
+            :deploying="deployingSlug === project.slug"
+            @deploy="handleDirectDeploy"
+            @sync-github="handleProjectSyncGithub"
+            @sync-cron="handleProjectSyncCron"
+          />
+          <DashboardServiceRow
+            v-else
+            :project="project"
+            :deploying="deployingSlug === project.slug"
+            @deploy="handleDirectDeploy"
+            @sync-github="handleProjectSyncGithub"
+            @sync-cron="handleProjectSyncCron"
+          />
+        </template>
+      </div>
+
+      <template v-else>
+        <div
+          v-if="filteredAppProjects.length > 0"
+          class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+        >
+          <DashboardProjectCard
+            v-for="(project, index) in filteredAppProjects"
+            :key="project.slug"
+            :project="project"
+            :priority="index < 3"
+            :deploying="deployingSlug === project.slug"
+            @deploy="handleDirectDeploy"
+            @sync-github="handleProjectSyncGithub"
+            @sync-cron="handleProjectSyncCron"
+          />
+        </div>
+
+        <div
+          v-if="filteredServiceProjects.length > 0"
+          class="divide-y divide-default overflow-hidden rounded-xl border border-default bg-default"
+        >
+          <DashboardServiceRow
+            v-for="project in filteredServiceProjects"
+            :key="project.slug"
+            :project="project"
+            :deploying="deployingSlug === project.slug"
+            @deploy="handleDirectDeploy"
+            @sync-github="handleProjectSyncGithub"
+            @sync-cron="handleProjectSyncCron"
+          />
+        </div>
+      </template>
     </div>
 
     <UCard v-else class="py-12 text-center">

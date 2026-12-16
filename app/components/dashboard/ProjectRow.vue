@@ -228,8 +228,32 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
           {{ project.openPrsCount }} PR
         </UBadge>
 
+        <NuxtLink
+          v-if="project.cronJobsCount > 0"
+          :to="`/crons?project=${project.slug}`"
+          class="inline-flex items-center"
+          :aria-label="`Voir les ${project.cronJobsCount} cron(s) de ${project.name}`"
+        >
+          <UBadge
+            :color="
+              hasCronAlert(project)
+                ? 'error'
+                : project.cronSummaryStatus === 'ok'
+                  ? 'neutral'
+                  : 'warning'
+            "
+            variant="soft"
+            size="xs"
+            class="transition-opacity hover:opacity-85"
+          >
+            <UIcon name="i-lucide-clock" class="size-3" aria-hidden="true" />
+            {{ project.cronJobsCount }} cron{{ project.cronJobsCount > 1 ? 's' : '' }}
+          </UBadge>
+        </NuxtLink>
         <UBadge
-          v-if="project.cronMonitoringEnabled && hasCronAlert(project) && attention.severity !== 'critical'"
+          v-else-if="
+            project.cronMonitoringEnabled && hasCronAlert(project) && attention.severity !== 'critical'
+          "
           color="error"
           variant="soft"
           size="xs"
