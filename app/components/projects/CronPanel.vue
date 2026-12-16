@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import type { CronJobDto, JobExecutionDto, ProjectDetailDto } from '#shared/types/api'
+import type {
+  CronJobDto,
+  CronManualRunResponse,
+  JobExecutionDto,
+  ProjectDetailDto,
+} from '#shared/types/api'
 
 const props = defineProps<{
   project: ProjectDetailDto
@@ -11,6 +16,9 @@ const emit = defineEmits<{
 
 const toast = useToast()
 const syncing = ref(false)
+const runningJobId = ref<number | null>(null)
+const pendingRunJob = ref<CronJobDto | null>(null)
+const confirmRunOpen = ref(false)
 const selectedExecution = ref<{ jobName: string; execution: JobExecutionDto } | null>(null)
 const logOpen = ref(false)
 
@@ -55,6 +63,42 @@ async function handleSyncCron() {
   }
 }
 
+function requestManualRun(job: CronJobDto) {
+  pendingRunJob.value = job
+  confirmRunOpen.value = true
+}
+
+async function confirmManualRun() {
+  const job = pendingRunJob.value
+  if (!job) {
+    return
+  }
+
+  runningJobId.value = job.id
+  try {
+    const res = await $fetch<CronManualRunResponse>(`/api/crons/${job.id}/run`, {
+      method: 'POST',
+    })
+    confirmRunOpen.value = false
+    emit('refreshed')
+    toast.add({
+      title: res.success ? `Cron « ${job.name} » exécuté` : `Échec du cron « ${job.name} »`,
+      description: res.success
+        ? `Terminé en ${formatDuration(res.durationSeconds)}.`
+        : `Code de sortie ${res.exitCode}.`,
+      color: res.success ? 'success' : 'error',
+    })
+  } catch (error) {
+    toast.add({
+      title: `Impossible de lancer « ${job.name} »`,
+      description: error instanceof Error ? error.message : 'Erreur SSH ou verrou actif.',
+      color: 'error',
+    })
+  } finally {
+    runningJobId.value = null
+  }
+}
+
 function openExecutionLog(jobName: string, execution: JobExecutionDto) {
   selectedExecution.value = { jobName, execution }
   logOpen.value = true
@@ -76,17 +120,29 @@ function openExecutionLog(jobName: string, execution: JobExecutionDto) {
           </span>
         </div>
 
-        <UButton
-          v-if="project.cronMonitoringEnabled"
-          size="xs"
-          color="neutral"
-          variant="soft"
-          icon="i-lucide-refresh-cw"
-          :loading="syncing"
-          @click="handleSyncCron"
-        >
-          Sync Crons
-        </UButton>
+        <div class="flex flex-wrap items-center gap-2">
+          <UButton
+            v-if="project.cronJobs.length > 0"
+            :to="`/crons?project=${project.slug}`"
+            size="xs"
+            color="neutral"
+            variant="ghost"
+            trailing-icon="i-lucide-arrow-right"
+          >
+            Hub Crons
+          </UButton>
+          <UButton
+            v-if="project.cronMonitoringEnabled"
+            size="xs"
+            color="neutral"
+            variant="soft"
+            icon="i-lucide-refresh-cw"
+            :loading="syncing"
+            @click="handleSyncCron"
+          >
+            Sync Crons
+          </UButton>
+        </div>
       </div>
     </template>
 
@@ -106,22 +162,47 @@ function openExecutionLog(jobName: string, execution: JobExecutionDto) {
         :key="job.id"
         class="rounded-lg border border-default p-4"
       >
-        <div class="flex flex-wrap items-start justify-between gap-2">
-          <div>
-            <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
               <h3 class="font-semibold">{{ job.name }}</h3>
               <UBadge :color="cronStatusColor(job.displayStatus)" variant="subtle" size="xs">
                 {{ job.displayStatus }}
               </UBadge>
+              <UBadge color="neutral" variant="outline" size="xs">
+                {{ job.categoryLabel }}
+              </UBadge>
             </div>
-            <p class="mt-1 font-mono text-xs text-muted">
-              {{ job.schedule }} (UTC) · {{ job.command }}
+            <p class="mt-1 text-sm text-default/90">
+              {{ job.resolvedDescription }}
+            </p>
+            <p class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
+              <span class="font-medium text-default/80">{{ job.scheduleLabel }}</span>
+              <span class="font-mono">({{ job.schedule }} UTC)</span>
+              <span v-if="job.nextRunAt">· Prochain : {{ formatFutureRelativeTime(job.nextRunAt) }}</span>
+            </p>
+            <p class="mt-1 truncate font-mono text-[11px] text-muted/80" :title="job.command">
+              {{ job.command }}
             </p>
           </div>
 
-          <div class="text-right text-xs text-muted">
-            <p>Dernier run : {{ formatRelativeTime(job.lastExecutionAt) }}</p>
-            <p>Durée : {{ formatDuration(job.lastDuration) }}</p>
+          <div class="flex flex-col items-end gap-2 text-right text-xs text-muted">
+            <div>
+              <p>Dernier run : {{ formatRelativeTime(job.lastExecutionAt) }}</p>
+              <p>Durée : {{ formatDuration(job.lastDuration) }}</p>
+            </div>
+            <UButton
+              v-if="project.hasRunCronScript"
+              size="xs"
+              color="primary"
+              variant="soft"
+              icon="i-lucide-play"
+              :loading="runningJobId === job.id"
+              :aria-label="`Lancer ${job.name}`"
+              @click="requestManualRun(job)"
+            >
+              Lancer
+            </UButton>
           </div>
         </div>
 
@@ -163,6 +244,36 @@ function openExecutionLog(jobName: string, execution: JobExecutionDto) {
       <template #footer>
         <div class="flex w-full justify-end">
           <UButton color="neutral" variant="ghost" @click="logOpen = false">Fermer</UButton>
+        </div>
+      </template>
+    </UModal>
+
+    <UModal
+      v-model:open="confirmRunOpen"
+      :title="pendingRunJob ? `Lancer « ${pendingRunJob.name} » maintenant ?` : ''"
+      :description="pendingRunJob?.resolvedDescription"
+    >
+      <template #body>
+        <p v-if="pendingRunJob" class="text-sm text-muted">
+          Sentinel va exécuter
+          <code class="rounded bg-elevated px-1 py-0.5 text-xs">
+            /srv/apps/{{ project.slug }}/run-cron.sh {{ pendingRunJob.name }}
+          </code>
+          en SSH sur le VPS puis resynchroniser automatiquement son statut.
+        </p>
+      </template>
+      <template #footer>
+        <div class="flex w-full justify-end gap-2">
+          <UButton color="neutral" variant="ghost" @click="confirmRunOpen = false">Annuler</UButton>
+          <UButton
+            v-if="pendingRunJob"
+            color="primary"
+            icon="i-lucide-play"
+            :loading="runningJobId === pendingRunJob.id"
+            @click="confirmManualRun"
+          >
+            Confirmer et lancer
+          </UButton>
         </div>
       </template>
     </UModal>

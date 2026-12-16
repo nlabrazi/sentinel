@@ -206,7 +206,7 @@ async function triggerGlobal(key: string, endpoint: string, label: string) {
         </dl>
       </UCard>
 
-      <!-- 3. Background Scheduler (progressive disclosure) -->
+      <!-- 3. Background Scheduler Summary (full view lives in /crons) -->
       <UCard>
         <template #header>
           <div class="flex items-center justify-between gap-2">
@@ -214,44 +214,64 @@ async function triggerGlobal(key: string, endpoint: string, label: string) {
               <UIcon name="i-lucide-timer" class="size-5 text-primary" aria-hidden="true" />
               <h2 class="text-base font-semibold">Tâches planifiées (croner)</h2>
             </div>
-            <UBadge color="neutral" variant="subtle" size="xs">
+            <UBadge
+              :color="
+                (data?.schedulerTasks ?? []).some((task) => Boolean(task.lastError))
+                  ? 'error'
+                  : (data?.schedulerTasks.length ?? 0) > 0
+                    ? 'success'
+                    : 'neutral'
+              "
+              variant="subtle"
+              size="xs"
+            >
               {{ data?.schedulerTasks.length ?? 0 }} tâches
             </UBadge>
           </div>
         </template>
 
-        <details v-if="(data?.schedulerTasks.length ?? 0) > 0" class="sentinel-details">
-          <summary class="text-sm font-medium text-muted hover:text-default">
-            Afficher le détail des {{ data?.schedulerTasks.length ?? 0 }} tâches automatiques
-          </summary>
-
-          <div class="mt-3 space-y-2.5">
+        <div v-if="(data?.schedulerTasks.length ?? 0) > 0" class="space-y-3">
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
             <div
               v-for="task in data?.schedulerTasks ?? []"
               :key="task.name"
-              class="flex items-center justify-between gap-2 rounded-lg border border-default p-3 text-sm"
+              class="flex items-center justify-between gap-2 rounded-lg border border-default px-3 py-2 text-xs"
             >
-              <div>
-                <p class="font-mono font-medium">{{ task.name }}</p>
-                <p class="text-xs text-muted">
-                  Schedule UTC : <code>{{ task.schedule }}</code> · Runs : {{ task.runCount }}
-                </p>
-                <p v-if="task.lastError" class="mt-1 text-xs text-error">{{ task.lastError }}</p>
+              <div class="min-w-0">
+                <p class="truncate font-mono font-medium">{{ task.name }}</p>
+                <p class="text-muted">Dernier : {{ formatRelativeTime(task.lastRunAt) }}</p>
               </div>
-              <div class="text-right text-xs">
-                <UBadge
-                  :color="task.lastError ? 'error' : task.running ? 'info' : 'success'"
-                  variant="subtle"
-                  size="xs"
-                >
-                  {{ task.running ? 'running' : task.lastError ? 'error' : 'ready' }}
-                </UBadge>
-                <p class="mt-1 text-muted">Dernier : {{ formatRelativeTime(task.lastRunAt) }}</p>
-              </div>
+              <UBadge
+                :color="task.lastError ? 'error' : task.running ? 'info' : 'success'"
+                variant="subtle"
+                size="xs"
+              >
+                {{ task.running ? 'en cours' : task.lastError ? 'erreur' : 'prêt' }}
+              </UBadge>
             </div>
           </div>
-        </details>
-        <p v-else class="text-sm text-muted">Scheduler inactif dans cet environnement.</p>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <p class="text-xs text-muted">
+              Vue détaillée, horaires Paris et exécution manuelle dans le Hub Crons.
+            </p>
+            <UButton
+              to="/crons#internal-scheduler"
+              color="primary"
+              variant="soft"
+              size="xs"
+              trailing-icon="i-lucide-arrow-right"
+            >
+              Ouvrir le Hub Crons
+            </UButton>
+          </div>
+        </div>
+        <div v-else class="flex items-center justify-between gap-3 text-sm text-muted">
+          <p>Scheduler inactif dans cet environnement.</p>
+          <UButton to="/crons" color="neutral" variant="soft" size="xs">
+            Voir les Crons
+          </UButton>
+        </div>
       </UCard>
 
       <!-- 4. Environment Variables Status (progressive disclosure) -->

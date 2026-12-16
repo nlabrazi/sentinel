@@ -18,6 +18,7 @@ const { data: authData } = await useFetch<AuthMeResponse>('/api/auth/me')
 const navItems = [
   { label: 'Cockpit', to: '/', icon: 'i-lucide-layout-dashboard' },
   { label: 'Déploiements', to: '/deploys', icon: 'i-lucide-rocket' },
+  { label: 'Crons', to: '/crons', icon: 'i-lucide-clock' },
   { label: 'Ops Center', to: '/settings', icon: 'i-lucide-sliders-horizontal' },
 ]
 
