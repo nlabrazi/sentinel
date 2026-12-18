@@ -10,6 +10,23 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Restore pointer cursor on enabled interactive controls (removed by Tailwind CSS v4 preflight) */
+@layer base {
+  :where(
+    button,
+    summary,
+    [role="button"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="tab"],
+    [role="switch"]
+  ):not(:disabled, [aria-disabled="true"], [data-disabled]) {
+    cursor: pointer;
+  }
+}
+
 .visually-hidden:where(:not(:focus-within, :active)) {
   position: absolute !important;
   clip-path: inset(50%) !important;
