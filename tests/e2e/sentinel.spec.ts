@@ -15,12 +15,16 @@ test.describe('Sentinel v2 core user journeys', () => {
     await page.goto('/')
 
     await expect(page.getByRole('heading', { name: 'Cockpit VPS' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Scanner le VPS' })).toBeVisible()
+    const scanVpsButton = page.getByRole('button', { name: 'Scanner le VPS' })
+    await expect(scanVpsButton).toBeVisible()
+    await expect(scanVpsButton).toHaveCSS('cursor', 'pointer')
     await expect(page.getByRole('button', { name: 'Sync GitHub' })).toBeVisible()
     await expect(page.getByPlaceholder(/Rechercher un projet/i)).toBeVisible()
 
     // Clickable KPI filters & Renovate drawer
-    await expect(page.getByRole('button', { name: /À traiter/ })).toBeVisible()
+    const attentionFilter = page.getByRole('button', { name: /À traiter/ })
+    await expect(attentionFilter).toBeVisible()
+    await expect(attentionFilter).toHaveCSS('cursor', 'pointer')
     await expect(page.getByRole('button', { name: /À déployer/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /Alertes Crons/ })).toBeVisible()
     await page.getByRole('button', { name: /PRs ouvertes/ }).click()
@@ -47,7 +51,9 @@ test.describe('Sentinel v2 core user journeys', () => {
     await expect(page).toHaveURL(/\/deploys/)
     await expect(page.getByRole('heading', { name: 'Hub Déploiements' })).toBeVisible()
     await expect(page.getByText('Taux de succès')).toBeVisible()
-    await expect(page.getByRole('combobox', { name: 'Filtrer par projet' })).toBeVisible()
+    const projectFilter = page.getByRole('combobox', { name: 'Filtrer par projet' })
+    await expect(projectFilter).toBeVisible()
+    await expect(projectFilter).toHaveCSS('cursor', 'pointer')
 
     await page.getByRole('link', { name: 'Crons', exact: true }).click()
     await expect(page).toHaveURL(/\/crons/)
@@ -56,7 +62,9 @@ test.describe('Sentinel v2 core user journeys', () => {
     await expect(
       page.getByRole('heading', { name: /Automatisations internes Sentinel/ }),
     ).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Sync Crons' })).toBeVisible()
+    const syncCronsButton = page.getByRole('button', { name: 'Sync Crons' })
+    await expect(syncCronsButton).toBeVisible()
+    await expect(syncCronsButton).toHaveCSS('cursor', 'pointer')
 
     await page.getByRole('link', { name: 'Ops Center' }).click()
     await expect(page).toHaveURL(/\/settings/)

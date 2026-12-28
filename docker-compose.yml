@@ -65,8 +65,8 @@ services:
       - "3000:3000"
     volumes:
       - ./:/app
-      - sentinel-node-modules:/app/node_modules
-      - sentinel-nuxt-dev:/app/.nuxt
+      - /app/node_modules
+      - /app/.nuxt
     depends_on:
       sentinel-db:
         condition: service_healthy
@@ -78,5 +78,3 @@ secrets:
 
 volumes:
   sentinel-postgres-data:
-  sentinel-node-modules:
-  sentinel-nuxt-dev:

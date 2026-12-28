@@ -1,8 +1,14 @@
 import { createHmac } from 'node:crypto'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import type { AddressInfo } from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
+import ssh2 from 'ssh2'
 import { describe, expect, it, vi } from 'vitest'
 import type { SentinelDb } from '#server/db'
 import type { ProjectRow } from '#server/db/schema'
 import {
+  executeSshCommand,
   type SshExecutor,
   shellEscape,
   verifyKnownHostKey,
@@ -18,6 +24,7 @@ import {
   resolveUpdatedCommitsBehind,
   resolveUpdatedCronMonitoringEnabled,
 } from '#server/services/vps-discovery'
+import type { SentinelEnv } from '#server/utils/env'
 
 function buildFakeSshKeyBuffer(type = 'ssh-ed25519', payload = 'sentinel-test-key'): Buffer {
   const typeBuf = Buffer.from(type, 'utf8')
@@ -100,6 +107,96 @@ describe('ssh helpers & known_hosts verification', () => {
         knownHostsContent: null,
       }),
     ).toBe(true)
+  })
+
+  it('executes commands end-to-end against an in-process ssh2 v2 server with strict host verification', async () => {
+    const tmpDir = mkdtempSync(path.join(os.tmpdir(), 'sentinel-ssh2-test-'))
+    const hostKeys = ssh2.utils.generateKeyPairSync('ed25519')
+    const clientKeys = ssh2.utils.generateKeyPairSync('ed25519')
+
+    const keyPath = path.join(tmpDir, 'id_ed25519')
+    const knownHostsPath = path.join(tmpDir, 'known_hosts')
+    writeFileSync(keyPath, clientKeys.private, { mode: 0o600 })
+    writeFileSync(knownHostsPath, `127.0.0.1 ${hostKeys.public.trim()}\n`, 'utf8')
+
+    const server = new ssh2.Server({ hostKeys: [hostKeys.private] }, (client) => {
+      client
+        .on('error', () => {
+          // Expected when client aborts handshake during host-key mismatch test
+        })
+        .on('authentication', (ctx) => {
+          if (ctx.method === 'publickey' && ctx.username === 'sentinel') {
+            ctx.accept()
+          } else {
+            ctx.reject(['publickey'])
+          }
+        })
+        .on('ready', () => {
+          client.on('session', (accept) => {
+            const session = accept()
+            session.on('exec', (acceptExec, _rejectExec, info) => {
+              const stream = acceptExec()
+              stream.write(`ran:${info.command}`)
+              stream.stderr.write('warn:stderr-line')
+              stream.exit(0)
+              stream.end()
+            })
+          })
+        })
+    })
+
+    await new Promise<void>((resolve) => {
+      server.listen(0, '127.0.0.1', () => resolve())
+    })
+
+    try {
+      const { port } = server.address() as AddressInfo
+      const baseEnv = {
+        vps: {
+          host: '127.0.0.1',
+          user: 'sentinel',
+          sshKeyPath: keyPath,
+          sshKnownHostsPath: knownHostsPath,
+          sshVerifyHostKey: 'always',
+          connectTimeoutSeconds: 5,
+          commandTimeoutSeconds: 10,
+        },
+      } as unknown as SentinelEnv
+
+      const streamedOut: string[] = []
+      const streamedErr: string[] = []
+      const ok = await executeSshCommand('echo hello-ssh2-v2', {
+        port,
+        env: baseEnv,
+        onStdout: (chunk) => streamedOut.push(chunk),
+        onStderr: (chunk) => streamedErr.push(chunk),
+      })
+
+      expect(ok).toEqual({
+        exitCode: 0,
+        stdout: 'ran:echo hello-ssh2-v2',
+        stderr: 'warn:stderr-line',
+      })
+      expect(streamedOut.join('')).toBe('ran:echo hello-ssh2-v2')
+      expect(streamedErr.join('')).toBe('warn:stderr-line')
+
+      // Reject mismatched host key under ssh2 v2 raw Buffer hostVerifier
+      const wrongKeys = ssh2.utils.generateKeyPairSync('ed25519')
+      const badKnownHostsPath = path.join(tmpDir, 'known_hosts_bad')
+      writeFileSync(badKnownHostsPath, `127.0.0.1 ${wrongKeys.public.trim()}\n`, 'utf8')
+      const bad = await executeSshCommand('echo nope', {
+        port,
+        env: {
+          ...baseEnv,
+          vps: { ...baseEnv.vps, sshKnownHostsPath: badKnownHostsPath },
+        } as unknown as SentinelEnv,
+      })
+      expect(bad.exitCode).toBe(1)
+      expect(bad.stderr.length).toBeGreaterThan(0)
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+      rmSync(tmpDir, { recursive: true, force: true })
+    }
   })
 })
 

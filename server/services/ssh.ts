@@ -11,6 +11,7 @@ export interface SshExecutionResult {
 }
 
 export interface SshExecutionOptions {
+  port?: number
   timeoutSeconds?: number
   onStdout?: (chunk: string) => void
   onStderr?: (chunk: string) => void
@@ -214,7 +215,7 @@ export async function executeSshCommand(
       })
       .connect({
         host,
-        port: 22,
+        port: options.port ?? 22,
         username: user,
         privateKey,
         readyTimeout: readyTimeoutMs,

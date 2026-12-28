@@ -3,17 +3,18 @@ ARG NODE_IMAGE=node:26-bookworm-slim
 
 FROM ${NODE_IMAGE} AS base
 WORKDIR /app
+RUN chown node:node /app
 
-COPY package*.json ./
-RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=true npm ci
+USER node
 
-COPY . .
+COPY --chown=node:node package*.json .npmrc ./
+RUN --mount=type=secret,id=npmrc,target=/home/node/.npmrc,uid=1000,gid=1000,mode=0400,required=true npm ci
+
+COPY --chown=node:node . .
 
 FROM base AS dev
 ENV NODE_ENV=development
-RUN mkdir -p /app/.nuxt /app/node_modules/.cache /app/node_modules/.vite \
-    && chown node:node /app /app/.nuxt /app/node_modules /app/node_modules/.cache /app/node_modules/.vite
-USER node
+RUN mkdir -p /app/.nuxt /app/node_modules/.cache /app/node_modules/.vite
 EXPOSE 3000
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "3000"]
 

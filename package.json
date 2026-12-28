@@ -29,30 +29,30 @@
     "test:e2e:report": "playwright show-report"
   },
   "dependencies": {
-    "@nuxt/ui": "^4.13.1",
-    "cron-parser": "^5.10.7",
-    "croner": "^11.1.0",
+    "@nuxt/ui": "^4.13.3",
+    "cron-parser": "^5.11.0",
+    "croner": "^11.2.0",
     "drizzle-orm": "^0.45.4",
     "nuxt": "^4.7.1",
     "pg": "^8.23.1",
-    "ssh2": "^1.17.0",
-    "vue": "^3.5.47",
-    "vue-router": "^5.6.1",
+    "ssh2": "^2.0.0",
+    "vue": "^3.5.48",
+    "vue-router": "^5.7.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@iconify-json/lucide": "^1.2.164",
+    "@iconify-json/lucide": "^1.2.168",
     "@nlabrazi/config-biome": "^0.2.1",
     "@nlabrazi/config-playwright": "^0.1.1",
     "@nlabrazi/config-vitest": "^0.3.0",
     "@nlabrazi/nuxt-layer": "^0.1.1",
     "@nlabrazi/tsconfig": "^0.1.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/ssh2": "^1.15.6",
     "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.11",
     "vitest": "^5.1.2",
-    "vue-tsc": "^3.4.1"
+    "vue-tsc": "^3.4.4"
   }
 }
